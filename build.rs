@@ -7,6 +7,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/images/logo/logo.png");
     // Rebuild when embedded Redis runtime files change.
     println!("cargo:rerun-if-changed=runtime/redis");
+    embed_dotenv();
 
     if let Err(e) = generate_logo_256() {
         panic!("failed to generate logo-256.png: {e}");
@@ -16,6 +17,31 @@ fn main() {
     {
         if let Err(e) = embed_windows_icon() {
             panic!("failed to embed Windows app icon: {e}");
+        }
+    }
+}
+
+/// Embed selected `.env` keys as `env!("…")` for release binaries that ship without a `.env` file.
+fn embed_dotenv() {
+    println!("cargo:rerun-if-changed=.env");
+    let Ok(contents) = std::fs::read_to_string(".env") else {
+        return;
+    };
+    for line in contents.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let key = key.trim();
+        let value = value.trim().trim_matches('"').trim_matches('\'');
+        if matches!(
+            key,
+            "API_UPDATE_URL" | "API_UPDATE_CODE" | "GITHUB_REPO_URL"
+        ) {
+            println!("cargo:rustc-env={key}={value}");
         }
     }
 }

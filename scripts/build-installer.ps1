@@ -1,10 +1,8 @@
-﻿# Build Windows x86 + x64 + ARM64 release artifacts into dist\:
-#   redis-manager-{version}_portable_windows_64.exe
-#   redis-manager-{version}_portable_windows_86.exe
-#   redis-manager-{version}_portable_windows_arm64.exe
-#   redis-manager-{version}_installer_windows_64.exe   (Inno Setup)
-#   redis-manager-{version}_installer_windows_86.exe   (Inno Setup)
-#   redis-manager-{version}_installer_windows_arm64.exe   (Inno Setup)
+﻿# Build Windows x64 + ARM64 release artifacts into dist\:
+#   redis-manager-portable-{version}-x64.exe
+#   redis-manager-portable-{version}-arm64.exe
+#   redis-manager-setup-{version}-x64.exe   (Inno Setup)
+#   redis-manager-setup-{version}-arm64.exe   (Inno Setup)
 #
 # Requires: Rust MSVC targets (incl. aarch64), Visual Studio ARM64 tools, Inno Setup 7 (or 6)
 # Usage: cargo release   (or: .\scripts\build-installer.ps1)
@@ -14,7 +12,6 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
 $Target64 = "x86_64-pc-windows-msvc"
-$Target86 = "i686-pc-windows-msvc"
 $TargetArm64 = "aarch64-pc-windows-msvc"
 # Prefer the MSVC toolchain even if the default rustup toolchain is GNU.
 $Toolchain = "stable-x86_64-pc-windows-msvc"
@@ -164,13 +161,12 @@ function Build-Installer([string]$Iscc, [string]$Version, [string]$Arch, [string
     if (-not (Test-Path $out)) {
         throw "Installer missing after ISCC: $out"
     }
-    Write-Host "==> installer: dist\$ExpectedName" -ForegroundColor Green
+    Write-Host "==> setup: dist\$ExpectedName" -ForegroundColor Green
 }
 
 Ensure-MsvcToolchain
 Ensure-Arm64MsvcTools
 Ensure-RustTarget $Target64
-Ensure-RustTarget $Target86
 Ensure-RustTarget $TargetArm64
 
 $cargoToml = Get-Content (Join-Path $Root "Cargo.toml") -Raw
@@ -180,12 +176,10 @@ if ($cargoToml -match '(?m)^version\s*=\s*"([^"]+)"') {
     $version = "1.0.0"
 }
 
-$Portable64 = "redis-manager-${version}_portable_windows_64.exe"
-$Portable86 = "redis-manager-${version}_portable_windows_86.exe"
-$PortableArm64 = "redis-manager-${version}_portable_windows_arm64.exe"
-$Installer64 = "redis-manager-${version}_installer_windows_64.exe"
-$Installer86 = "redis-manager-${version}_installer_windows_86.exe"
-$InstallerArm64 = "redis-manager-${version}_installer_windows_arm64.exe"
+$Portable64 = "redis-manager-portable-${version}-x64.exe"
+$PortableArm64 = "redis-manager-portable-${version}-arm64.exe"
+$Setup64 = "redis-manager-setup-${version}-x64.exe"
+$SetupArm64 = "redis-manager-setup-${version}-arm64.exe"
 
 $dist = Join-Path $Root "dist"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
@@ -194,7 +188,6 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 Get-ChildItem $dist -Filter "redis-manager-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
 
 Build-Portable $Target64 $Portable64
-Build-Portable $Target86 $Portable86
 Build-Portable $TargetArm64 $PortableArm64
 
 $ico = Join-Path $Root "installer\app.ico"
@@ -210,14 +203,11 @@ Install from https://jrsoftware.org/isinfo.php then re-run this script.
 "@
 }
 
-Build-Installer $iscc $version "64" $Installer64
-Build-Installer $iscc $version "86" $Installer86
-Build-Installer $iscc $version "arm64" $InstallerArm64
+Build-Installer $iscc $version "x64" $Setup64
+Build-Installer $iscc $version "arm64" $SetupArm64
 
 Write-Host "==> release artifacts in dist\" -ForegroundColor Green
+Write-Host "    $Setup64"
 Write-Host "    $Portable64"
-Write-Host "    $Portable86"
+Write-Host "    $SetupArm64"
 Write-Host "    $PortableArm64"
-Write-Host "    $Installer64"
-Write-Host "    $Installer86"
-Write-Host "    $InstallerArm64"

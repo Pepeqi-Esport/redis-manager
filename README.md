@@ -9,6 +9,19 @@ The Redis Windows runtime is **embedded in the `.exe`**. On first launch it is e
 - Rust stable (`rustup`)
 - On Windows GNU toolchain: MinGW-w64 on `PATH` (also used by `build.rs` for the app icon via `windres`)
 
+## Auto update
+
+On startup (and via **Check for updates** in Settings) the app queries:
+
+`{API_UPDATE_URL}/api/application/detail?code={API_UPDATE_CODE}`
+
+Values come from `.env` (embedded at build time; runtime env overrides are supported):
+
+- `API_UPDATE_URL`
+- `API_UPDATE_CODE`
+
+An update is offered only when the API version is newer **and** a portable/setup file URL for the current arch is present and reachable.
+
 ## Build & run
 
 ```powershell
@@ -23,18 +36,16 @@ cargo build --release
 
 Binary output: `target/debug/redis-manager.exe` or `target/release/redis-manager.exe`.
 
-### Windows release (6 artifacts)
+### Windows release (4 artifacts)
 
-Produces portable + installer for x64, x86, and ARM64 under `dist\`:
+Produces portable + setup for x64 and ARM64 under `dist\`:
 
-- `redis-manager-{version}_portable_windows_64.exe`
-- `redis-manager-{version}_portable_windows_86.exe`
-- `redis-manager-{version}_portable_windows_arm64.exe`
-- `redis-manager-{version}_installer_windows_64.exe`
-- `redis-manager-{version}_installer_windows_86.exe`
-- `redis-manager-{version}_installer_windows_arm64.exe`
+- `redis-manager-setup-{version}-x64.exe`
+- `redis-manager-portable-{version}-x64.exe`
+- `redis-manager-setup-{version}-arm64.exe`
+- `redis-manager-portable-{version}-arm64.exe`
 
-Requires **Rust MSVC** targets (`x86_64`, `i686`, `aarch64`), Visual Studio **ARM64** build tools for cross-compile, and [Inno Setup 7](https://jrsoftware.org/isinfo.php) (6 also works).
+Requires **Rust MSVC** targets (`x86_64`, `aarch64`), Visual Studio **ARM64** build tools for cross-compile, and [Inno Setup 7](https://jrsoftware.org/isinfo.php) (6 also works).
 
 ```powershell
 cargo release

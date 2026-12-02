@@ -10,6 +10,22 @@ pub fn exe_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "failed to resolve executable directory".to_string())
 }
 
+/// True when this build was installed by the setup (Inno), not a portable copy.
+///
+/// Detects Program Files installs and the presence of Inno's `unins000.exe`.
+pub fn is_setup_install() -> bool {
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let normalized = path_for_windows(&normalize_path(&exe)).to_ascii_lowercase();
+    if normalized.contains(r"\program files\") || normalized.contains(r"\program files (x86)\") {
+        return true;
+    }
+    exe_dir()
+        .map(|dir| dir.join("unins000.exe").is_file())
+        .unwrap_or(false)
+}
+
 fn exe_dir_or_cwd() -> PathBuf {
     exe_dir().unwrap_or_else(|_| {
         std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
@@ -49,7 +65,10 @@ pub fn ensure_redis_data_dir() -> Result<PathBuf, String> {
 pub fn ensure_sidecar_config_files() {
     let config = config_json_path();
     if !config.is_file() {
-        let _ = std::fs::write(&config, "{\n  \"theme\": \"system\"\n}\n");
+        let _ = std::fs::write(
+            &config,
+            "{\n  \"theme\": \"system\",\n  \"language\": \"en\"\n}\n",
+        );
     }
     let _ = ensure_redis_data_dir();
 }

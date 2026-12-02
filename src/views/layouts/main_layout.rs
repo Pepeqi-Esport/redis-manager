@@ -1,6 +1,6 @@
 use crate::views::components::{
     app_header, footer_status, live_status_panel, overview_panel, service_panel,
-    service_panel_missing, settings_panel,
+    service_panel_missing, settings_panel, update_banner,
 };
 use crate::views::pages::HomePage;
 use eframe::egui;
@@ -16,7 +16,9 @@ pub fn main_layout(ui: &mut egui::Ui, page: &mut HomePage) {
         .show(ui, |ui| {
             let logo = page.logo.clone();
             app_header(ui, page, &logo);
-            ui.add_space(18.0);
+            ui.add_space(14.0);
+            update_banner(ui, page);
+            ui.add_space(4.0);
 
             let available = ui.available_width();
             let gap = 14.0;
@@ -34,7 +36,7 @@ pub fn main_layout(ui: &mut egui::Ui, page: &mut HomePage) {
                         if page.paths.is_some() {
                             service_panel(ui, page);
                         } else {
-                            service_panel_missing(ui, page.palette());
+                            service_panel_missing(ui, page);
                         }
                         ui.add_space(card_gap);
                         settings_panel(ui, page);

@@ -10,11 +10,12 @@ pub enum ThemePreference {
 impl ThemePreference {
     pub const ALL: [Self; 3] = [Self::System, Self::Light, Self::Dark];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self, language: crate::app::utils::Language) -> &'static str {
+        let t = language.t();
         match self {
-            Self::System => "System",
-            Self::Light => "Light",
-            Self::Dark => "Dark",
+            Self::System => t.theme_system,
+            Self::Light => t.theme_light,
+            Self::Dark => t.theme_dark,
         }
     }
 

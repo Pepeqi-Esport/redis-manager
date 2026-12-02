@@ -95,28 +95,6 @@ pub fn disable(paths: Option<&RedisPaths>) -> Result<DisableOutcome, String> {
     }
 }
 
-pub fn outcome_message(outcome: EnableOutcome) -> String {
-    match outcome {
-        EnableOutcome::Created => {
-            "Start at login enabled. Redis will start after Windows login.".into()
-        }
-        EnableOutcome::Recreated => {
-            "Existing entry removed and recreated. Start at login is on.".into()
-        }
-    }
-}
-
-pub fn disable_message(outcome: DisableOutcome) -> String {
-    match outcome {
-        DisableOutcome::Removed => {
-            "Start at login disabled. Startup entry removed.".into()
-        }
-        DisableOutcome::AlreadyAbsent => {
-            "Start at login already off (entry not found).".into()
-        }
-    }
-}
-
 fn entry_exists() -> bool {
     #[cfg(windows)]
     {

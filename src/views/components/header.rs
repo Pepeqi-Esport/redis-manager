@@ -1,10 +1,11 @@
 use crate::app::services::redis_ctl_service::RedisStatus;
-use crate::app::utils::Palette;
+use crate::app::utils::{Language, Palette, ThemePreference};
 use crate::views::pages::HomePage;
 use eframe::egui::{self, Color32, CornerRadius, Image, RichText, Sense, Stroke, TextureHandle, Vec2};
 
-pub fn app_header(ui: &mut egui::Ui, app: &HomePage, logo: &TextureHandle) {
+pub fn app_header(ui: &mut egui::Ui, app: &mut HomePage, logo: &TextureHandle) {
     let p = app.palette();
+    let t = app.t();
     ui.horizontal(|ui| {
         ui.add(Image::new(logo).fit_to_exact_size(Vec2::splat(42.0)));
         ui.add_space(10.0);
@@ -17,24 +18,69 @@ pub fn app_header(ui: &mut egui::Ui, app: &HomePage, logo: &TextureHandle) {
                     .color(p.text),
             );
             ui.label(
-                RichText::new("Local Redis control")
+                RichText::new(t.app_subtitle)
                     .size(12.5)
                     .color(p.text_muted),
             );
         });
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            connection_pill(ui, &app.status, p);
+            connection_pill(ui, &app.status, p, t.running, t.stopped, t.incomplete);
+            ui.add_space(8.0);
+            language_selector(ui, app, p);
+            ui.add_space(6.0);
+            theme_selector(ui, app, p);
         });
     });
 }
 
-fn connection_pill(ui: &mut egui::Ui, status: &RedisStatus, p: Palette) {
+fn language_selector(ui: &mut egui::Ui, app: &mut HomePage, p: Palette) {
+    let mut selected = app.language;
+    egui::ComboBox::from_id_salt("header_language")
+        .selected_text(RichText::new(selected.label()).size(12.5).color(p.text))
+        .width(96.0)
+        .show_ui(ui, |ui| {
+            for lang in Language::ALL {
+                ui.selectable_value(&mut selected, lang, lang.label());
+            }
+        });
+    if selected != app.language {
+        app.set_language(selected);
+    }
+}
+
+fn theme_selector(ui: &mut egui::Ui, app: &mut HomePage, p: Palette) {
+    let mut selected = app.theme_preference;
+    egui::ComboBox::from_id_salt("header_theme")
+        .selected_text(
+            RichText::new(selected.label(app.language))
+                .size(12.5)
+                .color(p.text),
+        )
+        .width(88.0)
+        .show_ui(ui, |ui| {
+            for pref in ThemePreference::ALL {
+                ui.selectable_value(&mut selected, pref, pref.label(app.language));
+            }
+        });
+    if selected != app.theme_preference {
+        app.set_theme_preference(ui.ctx(), selected);
+    }
+}
+
+fn connection_pill(
+    ui: &mut egui::Ui,
+    status: &RedisStatus,
+    p: Palette,
+    running: &str,
+    stopped: &str,
+    incomplete: &str,
+) {
     let (label, fg, bg, border) = match status {
-        RedisStatus::Running { .. } => ("Running", p.success, p.pill_bg, Color32::from_rgb(40, 70, 48)),
-        RedisStatus::Stopped => ("Stopped", p.danger, p.danger_soft, p.accent_border),
+        RedisStatus::Running { .. } => (running, p.success, p.pill_bg, Color32::from_rgb(40, 70, 48)),
+        RedisStatus::Stopped => (stopped, p.danger, p.danger_soft, p.accent_border),
         RedisStatus::MissingInstall => (
-            "Incomplete",
+            incomplete,
             p.warning,
             p.warning_soft,
             Color32::from_rgb(90, 70, 30),
@@ -57,19 +103,20 @@ fn connection_pill(ui: &mut egui::Ui, status: &RedisStatus, p: Palette) {
 
 pub fn footer_status(ui: &mut egui::Ui, app: &HomePage, message: &str) {
     let p = app.palette();
+    let t = app.t();
     let text = if message.is_empty() {
-        "Ready".to_string()
+        t.ready.to_string()
     } else {
         message.to_string()
     };
-    let color = if message.starts_with("Error") {
+    let color = if app.is_error_message(message) {
         p.danger
     } else {
         p.text_dim
     };
     ui.add(
         egui::Label::new(
-            RichText::new(format!("Synced · {text}"))
+            RichText::new(format!("{} · {text}", t.synced))
                 .size(12.0)
                 .color(color),
         )
