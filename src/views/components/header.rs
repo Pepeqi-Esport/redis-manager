@@ -1,4 +1,5 @@
 use crate::app::services::redis_ctl_service::RedisStatus;
+use crate::app::services::update_service::current_version;
 use crate::app::utils::{Language, Palette, ThemePreference};
 use crate::views::pages::HomePage;
 use eframe::egui::{self, Color32, CornerRadius, Image, RichText, Sense, Stroke, TextureHandle, Vec2};
@@ -30,8 +31,18 @@ pub fn app_header(ui: &mut egui::Ui, app: &mut HomePage, logo: &TextureHandle) {
             language_selector(ui, app, p);
             ui.add_space(6.0);
             theme_selector(ui, app, p);
+            ui.add_space(6.0);
+            version_label(ui, p);
         });
     });
+}
+
+fn version_label(ui: &mut egui::Ui, p: Palette) {
+    ui.label(
+        RichText::new(format!("v{}", current_version()))
+            .size(12.5)
+            .color(p.text_muted),
+    );
 }
 
 fn language_selector(ui: &mut egui::Ui, app: &mut HomePage, p: Palette) {
