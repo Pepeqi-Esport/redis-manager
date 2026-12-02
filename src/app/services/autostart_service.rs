@@ -1,11 +1,11 @@
-use crate::helpers::{normalize_path, path_for_windows};
-use crate::services::redis_ctl_service::{self, RedisPaths};
-use crate::services::runtime_bundle_service;
-use crate::utils::{AUTOSTART_ARG, LEGACY_LAUNCHER_NAME, RUN_VALUE_NAME};
+use crate::app::helpers::{normalize_path, path_for_windows};
+use crate::app::services::redis_ctl_service::{self, RedisPaths};
+use crate::app::services::runtime_bundle_service;
+use crate::app::utils::{AUTOSTART_ARG, LEGACY_LAUNCHER_NAME, RUN_VALUE_NAME};
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
-use crate::utils::STARTUP_APPROVED_ENABLED;
+use crate::app::utils::STARTUP_APPROVED_ENABLED;
 #[cfg(windows)]
 use winreg::enums::{HKEY_CURRENT_USER, KEY_ALL_ACCESS, KEY_READ, KEY_SET_VALUE, REG_BINARY};
 #[cfg(windows)]

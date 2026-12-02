@@ -1,5 +1,5 @@
-use crate::helpers::lerp_u8;
-use crate::utils::Palette;
+use crate::app::helpers::lerp_u8;
+use crate::app::utils::Palette;
 use eframe::egui::{self, Color32, CornerRadius, RichText, Sense, Stroke, Vec2};
 
 pub fn section_card(

@@ -1,5 +1,5 @@
-use crate::helpers::path_beside_exe;
-use crate::utils::AUTOSTART_LOG_NAME;
+use crate::app::helpers::path_beside_exe;
+use crate::app::utils::AUTOSTART_LOG_NAME;
 
 pub fn chrono_like_timestamp() -> String {
     // Local wall-clock without extra deps (good enough for a tiny debug log).

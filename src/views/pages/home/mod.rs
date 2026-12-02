@@ -1,15 +1,13 @@
-mod actions;
-mod theme;
-
-use crate::config::load_theme_preference;
-use crate::helpers::{load_texture, window_icon};
-use crate::services::autostart_service;
-use crate::services::redis_ctl_service::{self, RedisPaths, RedisStatus};
-use crate::services::runtime_bundle_service;
-use crate::services::worker_service::{self, UiAction, WorkerMsg};
-use crate::utils::{
-    apply_theme, configure_style, ThemePreference, STATUS_REFRESH_INTERVAL_MS, UI_REPAINT_INTERVAL_MS,
+use crate::app::helpers::{load_texture, window_icon};
+use crate::app::services::autostart_service;
+use crate::app::services::redis_ctl_service::{self, RedisPaths, RedisStatus};
+use crate::app::services::runtime_bundle_service;
+use crate::app::services::worker_service::{self, UiAction, WorkerMsg};
+use crate::app::utils::{
+    apply_theme, configure_style, ThemePreference, STATUS_REFRESH_INTERVAL_MS,
+    UI_REPAINT_INTERVAL_MS,
 };
+use crate::config::load_theme_preference;
 use crate::views::layouts::main_layout;
 use eframe::egui::{self, TextureHandle};
 use std::sync::mpsc::{self, Receiver, Sender};

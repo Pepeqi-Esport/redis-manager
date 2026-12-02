@@ -1,5 +1,5 @@
-use crate::services::autostart_service;
-use crate::services::redis_ctl_service::{self, RedisPaths, RedisStatus};
+use crate::app::services::autostart_service;
+use crate::app::services::redis_ctl_service::{self, RedisPaths, RedisStatus};
 use std::sync::mpsc::{Receiver, Sender};
 
 pub enum UiAction {

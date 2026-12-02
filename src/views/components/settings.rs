@@ -1,6 +1,6 @@
-use crate::services::redis_ctl_service::RedisStatus;
-use crate::services::worker_service::UiAction;
-use crate::utils::ThemePreference;
+use crate::app::services::redis_ctl_service::RedisStatus;
+use crate::app::services::worker_service::UiAction;
+use crate::app::utils::ThemePreference;
 use crate::views::components::widgets::{accent_toggle, section_card, toggle_row};
 use crate::views::pages::HomePage;
 use eframe::egui::{self, Color32, RichText, Stroke, Vec2};

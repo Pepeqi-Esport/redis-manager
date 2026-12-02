@@ -1,5 +1,6 @@
-use crate::utils::{DEFAULT_REDIS_PORT, PING_TIMEOUT, RUNTIME_DIR};
-use crate::services::runtime_bundle_service;
+use crate::app::helpers::{ensure_redis_data_dir, path_to_cygwin};
+use crate::app::services::runtime_bundle_service;
+use crate::app::utils::{DEFAULT_REDIS_PORT, PING_TIMEOUT, RUNTIME_DIR};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -117,14 +118,25 @@ pub fn start(paths: &RedisPaths) -> Result<(), String> {
         RedisStatus::Stopped => {}
     }
 
+    // Persist RDB/AOF under LocalAppData — Program Files installs are not writable.
+    let data_dir = ensure_redis_data_dir()?;
+    let data_dir_cygwin = path_to_cygwin(&data_dir)?;
+
     // Relative conf path: this Redis build is Cygwin-based and rejects absolute
     // Windows paths (e.g. C:\...) when opening the config file.
     let mut cmd = Command::new(&paths.server);
-    cmd.arg("redis.conf")
-        .current_dir(&paths.root)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+    cmd.args([
+        "redis.conf",
+        "--dir",
+        &data_dir_cygwin,
+        // Desktop manager: keep accepting writes even if a snapshot fails.
+        "--stop-writes-on-bgsave-error",
+        "no",
+    ])
+    .current_dir(&paths.root)
+    .stdin(Stdio::null())
+    .stdout(Stdio::null())
+    .stderr(Stdio::null());
 
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);

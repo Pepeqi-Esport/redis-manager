@@ -62,6 +62,9 @@ runtime/redis/             # extracted Redis runtime
 autostart.log              # only when started with --autostart
 ```
 
+RDB/AOF data is stored under `%LOCALAPPDATA%\RedisManager\data` (not under
+`runtime/redis`), so installs in Program Files still allow Redis persistence.
+
 ## Features
 
 - Start / stop local Redis (`127.0.0.1:6379`)

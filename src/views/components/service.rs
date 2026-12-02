@@ -1,5 +1,5 @@
-use crate::services::redis_ctl_service::RedisStatus;
-use crate::utils::{Palette, DEFAULT_REDIS_PORT};
+use crate::app::services::redis_ctl_service::RedisStatus;
+use crate::app::utils::{Palette, DEFAULT_REDIS_PORT};
 use crate::views::pages::HomePage;
 use crate::views::components::widgets::{metric_row, section_card};
 use eframe::egui;

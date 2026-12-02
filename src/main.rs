@@ -1,15 +1,13 @@
 // Hide the empty console window on Windows (GUI app).
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod app;
 mod config;
-mod helpers;
-mod services;
-mod utils;
 mod views;
 
-use crate::helpers::{ensure_sidecar_config_files, window_icon, write_autostart_log};
-use crate::services::autostart_service;
-use crate::utils::{
+use crate::app::helpers::{ensure_sidecar_config_files, window_icon, write_autostart_log};
+use crate::app::services::autostart_service;
+use crate::app::utils::{
     fonts, APP_TITLE, AUTOSTART_ARG, WINDOW_INNER_SIZE, WINDOW_MIN_INNER_SIZE,
 };
 use crate::views::HomePage;

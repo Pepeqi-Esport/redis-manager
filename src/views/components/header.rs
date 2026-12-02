@@ -1,5 +1,5 @@
-use crate::services::redis_ctl_service::RedisStatus;
-use crate::utils::Palette;
+use crate::app::services::redis_ctl_service::RedisStatus;
+use crate::app::utils::Palette;
 use crate::views::pages::HomePage;
 use eframe::egui::{self, Color32, CornerRadius, Image, RichText, Sense, Stroke, TextureHandle, Vec2};
 

@@ -1,6 +1,9 @@
-use crate::services::autostart_service;
-use crate::services::worker_service::{UiAction, WorkerMsg};
+use crate::app::services::autostart_service;
+use crate::app::services::worker_service::{UiAction, WorkerMsg};
+use crate::app::utils::{apply_theme, Palette, ThemePreference};
+use crate::config::save_theme_preference;
 use crate::views::pages::HomePage;
+use eframe::egui;
 use std::time::Instant;
 
 impl HomePage {
@@ -36,7 +39,7 @@ impl HomePage {
         }
     }
 
-    pub(super) fn poll_worker(&mut self) {
+    pub(crate) fn poll_worker(&mut self) {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
                 WorkerMsg::Status(status) => {
@@ -72,6 +75,30 @@ impl HomePage {
                     }
                 }
             }
+        }
+    }
+
+    pub fn palette(&self) -> Palette {
+        Palette::for_dark(self.resolved_dark)
+    }
+
+    pub fn set_theme_preference(&mut self, ctx: &egui::Context, preference: ThemePreference) {
+        self.theme_preference = preference;
+        self.resolved_dark = preference.resolves_dark();
+        apply_theme(ctx, preference);
+        if let Err(err) = save_theme_preference(preference) {
+            self.last_message = format!("Error: failed to save theme: {err}");
+        }
+    }
+
+    pub(crate) fn sync_system_theme(&mut self, ctx: &egui::Context) {
+        if self.theme_preference != ThemePreference::System {
+            return;
+        }
+        let dark = self.theme_preference.resolves_dark();
+        if dark != self.resolved_dark {
+            self.resolved_dark = dark;
+            apply_theme(ctx, self.theme_preference);
         }
     }
 }

@@ -1,5 +1,5 @@
-use crate::helpers::config_json_path;
-use crate::utils::ThemePreference;
+use crate::app::helpers::config_json_path;
+use crate::app::utils::ThemePreference;
 
 pub fn load_theme_preference() -> ThemePreference {
     let path = config_json_path();

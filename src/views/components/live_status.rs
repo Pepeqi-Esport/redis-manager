@@ -1,4 +1,4 @@
-use crate::services::redis_ctl_service::RedisStatus;
+use crate::app::services::redis_ctl_service::RedisStatus;
 use crate::views::pages::HomePage;
 use crate::views::components::widgets::section_card;
 use eframe::egui::{self, RichText};

@@ -1,5 +1,5 @@
-use crate::helpers::path_beside_exe;
-use crate::utils::{BUNDLE_MARKER_NAME, RUNTIME_DIR};
+use crate::app::helpers::path_beside_exe;
+use crate::app::utils::{BUNDLE_MARKER_NAME, RUNTIME_DIR};
 use rust_embed::Embed;
 use std::fs;
 use std::io;
