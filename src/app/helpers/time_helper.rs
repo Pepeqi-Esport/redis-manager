@@ -1,5 +1,5 @@
-use crate::app::helpers::path_beside_exe;
-use crate::app::utils::AUTOSTART_LOG_NAME;
+use crate::app::helpers::path_helper;
+use crate::config::app as app_config;
 
 pub fn chrono_like_timestamp() -> String {
     // Local wall-clock without extra deps (good enough for a tiny debug log).
@@ -12,7 +12,7 @@ pub fn chrono_like_timestamp() -> String {
 }
 
 pub fn write_autostart_log(message: &str) -> Result<(), String> {
-    let path = path_beside_exe(AUTOSTART_LOG_NAME)?;
+    let path = path_helper::path_beside_exe(app_config::AUTOSTART_LOG_NAME)?;
     let line = format!("{} {}\n", chrono_like_timestamp(), message);
     std::fs::write(path, line).map_err(|e| e.to_string())
 }

@@ -1,9 +1,10 @@
 use std::time::Duration;
 
 pub const APP_TITLE: &str = "Redis Manager";
-pub const WINDOW_INNER_SIZE: [f32; 2] = [720.0, 760.0];
-pub const WINDOW_MIN_INNER_SIZE: [f32; 2] = [640.0, 700.0];
+pub const WINDOW_INNER_SIZE: [f32; 2] = [720.0, 440.0];
+pub const WINDOW_MIN_INNER_SIZE: [f32; 2] = [640.0, 380.0];
 
+pub const DEFAULT_REDIS_HOST: &str = "127.0.0.1";
 pub const DEFAULT_REDIS_PORT: u16 = 6379;
 pub const PING_TIMEOUT: Duration = Duration::from_millis(400);
 pub const RUNTIME_DIR: &str = "runtime/redis";
@@ -12,7 +13,6 @@ pub const RUN_VALUE_NAME: &str = "RedisManager";
 pub const AUTOSTART_ARG: &str = "--autostart";
 pub const LEGACY_LAUNCHER_NAME: &str = "autostart.vbs";
 
-/// StartupApproved: first byte 2 = enabled, 3 = disabled (Windows Settings > Startup apps).
 #[cfg(windows)]
 pub const STARTUP_APPROVED_ENABLED: [u8; 12] = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 

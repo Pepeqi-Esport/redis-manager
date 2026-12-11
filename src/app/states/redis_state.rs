@@ -1,6 +1,6 @@
-use crate::app::helpers::{ensure_redis_data_dir, path_to_cygwin};
-use crate::app::services::runtime_bundle_service;
-use crate::app::utils::{DEFAULT_REDIS_PORT, PING_TIMEOUT, RUNTIME_DIR};
+use crate::app::helpers::path_helper;
+use crate::app::states::runtime_bundle_state;
+use crate::config::app as constants;
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -55,26 +55,26 @@ fn candidate_roots() -> Vec<PathBuf> {
     let mut roots = Vec::new();
 
     // Extracted embedded runtime (single-exe distribution).
-    if let Ok(dir) = runtime_bundle_service::install_dir() {
+    if let Ok(dir) = runtime_bundle_state::install_dir() {
         roots.push(dir);
     }
 
     // Optional override / portable layout beside the exe.
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
-            roots.push(exe_dir.join(RUNTIME_DIR));
+            roots.push(exe_dir.join(constants::RUNTIME_DIR));
             roots.push(exe_dir.to_path_buf());
-            roots.push(exe_dir.join("../../").join(RUNTIME_DIR));
+            roots.push(exe_dir.join("../../").join(constants::RUNTIME_DIR));
         }
     }
 
     // Source tree while developing with `cargo run`
     if let Ok(manifest) = std::env::var("CARGO_MANIFEST_DIR") {
-        roots.push(PathBuf::from(manifest).join(RUNTIME_DIR));
+        roots.push(PathBuf::from(manifest).join(constants::RUNTIME_DIR));
     }
 
     if let Ok(cwd) = std::env::current_dir() {
-        roots.push(cwd.join(RUNTIME_DIR));
+        roots.push(cwd.join(constants::RUNTIME_DIR));
     }
 
     let mut unique = Vec::new();
@@ -92,13 +92,13 @@ pub fn status(paths: &RedisPaths) -> RedisStatus {
         return RedisStatus::MissingInstall;
     }
 
-    if !is_port_open(DEFAULT_REDIS_PORT) {
+    if !is_port_open(constants::DEFAULT_REDIS_PORT) {
         return RedisStatus::Stopped;
     }
 
     RedisStatus::Running {
         pid: read_pid(&paths.pidfile),
-        port: DEFAULT_REDIS_PORT,
+        port: constants::DEFAULT_REDIS_PORT,
     }
 }
 
@@ -119,8 +119,8 @@ pub fn start(paths: &RedisPaths) -> Result<(), String> {
     }
 
     // Persist RDB/AOF under LocalAppData — Program Files installs are not writable.
-    let data_dir = ensure_redis_data_dir()?;
-    let data_dir_cygwin = path_to_cygwin(&data_dir)?;
+    let data_dir = path_helper::ensure_redis_data_dir()?;
+    let data_dir_cygwin = path_helper::path_to_cygwin(&data_dir)?;
 
     // Relative conf path: this Redis build is Cygwin-based and rejects absolute
     // Windows paths (e.g. C:\...) when opening the config file.
@@ -171,7 +171,7 @@ pub fn stop(paths: &RedisPaths) -> Result<(), String> {
                     "-h",
                     "127.0.0.1",
                     "-p",
-                    &DEFAULT_REDIS_PORT.to_string(),
+                    &constants::DEFAULT_REDIS_PORT.to_string(),
                     "SHUTDOWN",
                     "NOSAVE",
                 ])
@@ -231,7 +231,7 @@ fn wait_until(
 
 fn is_port_open(port: u16) -> bool {
     let addr = format!("127.0.0.1:{port}");
-    TcpStream::connect_timeout(&addr.parse().expect("valid socket addr"), PING_TIMEOUT).is_ok()
+    TcpStream::connect_timeout(&addr.parse().expect("valid socket addr"), constants::PING_TIMEOUT).is_ok()
 }
 
 fn read_pid(pidfile: &Path) -> Option<u32> {

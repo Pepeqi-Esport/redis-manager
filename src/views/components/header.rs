@@ -1,10 +1,13 @@
-use crate::app::services::redis_ctl_service::RedisStatus;
-use crate::app::services::update_service::current_version;
-use crate::app::utils::{Language, Palette, ThemePreference};
-use crate::views::pages::HomePage;
-use eframe::egui::{self, Color32, CornerRadius, Image, RichText, Sense, Stroke, TextureHandle, Vec2};
+use crate::app::states::app_state::AppState;
+use crate::app::states::redis_state::RedisStatus;
+use crate::app::states::update_state::current_version;
+use crate::app::utils::locale::i18n;
+use crate::app::utils::ui::theme;
+use eframe::egui::{
+    self, Color32, CornerRadius, Image, RichText, Sense, Stroke, TextureHandle, Vec2,
+};
 
-pub fn app_header(ui: &mut egui::Ui, app: &mut HomePage, logo: &TextureHandle) {
+pub fn app_header(ui: &mut egui::Ui, app: &mut AppState, logo: &TextureHandle) {
     let p = app.palette();
     let t = app.t();
     ui.horizontal(|ui| {
@@ -19,14 +22,14 @@ pub fn app_header(ui: &mut egui::Ui, app: &mut HomePage, logo: &TextureHandle) {
                     .color(p.text),
             );
             ui.label(
-                RichText::new(t.app_subtitle)
+                RichText::new(&t.app_subtitle)
                     .size(12.5)
                     .color(p.text_muted),
             );
         });
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            connection_pill(ui, &app.status, p, t.running, t.stopped, t.incomplete);
+            connection_pill(ui, &app.status, p, &t.running, &t.stopped, &t.incomplete);
             ui.add_space(8.0);
             language_selector(ui, app, p);
             ui.add_space(6.0);
@@ -37,7 +40,7 @@ pub fn app_header(ui: &mut egui::Ui, app: &mut HomePage, logo: &TextureHandle) {
     });
 }
 
-fn version_label(ui: &mut egui::Ui, p: Palette) {
+fn version_label(ui: &mut egui::Ui, p: theme::Palette) {
     ui.label(
         RichText::new(format!("v{}", current_version()))
             .size(12.5)
@@ -45,14 +48,14 @@ fn version_label(ui: &mut egui::Ui, p: Palette) {
     );
 }
 
-fn language_selector(ui: &mut egui::Ui, app: &mut HomePage, p: Palette) {
+fn language_selector(ui: &mut egui::Ui, app: &mut AppState, p: theme::Palette) {
     let mut selected = app.language;
     egui::ComboBox::from_id_salt("header_language")
         .selected_text(RichText::new(selected.label()).size(12.5).color(p.text))
         .width(96.0)
         .show_ui(ui, |ui| {
-            for lang in Language::ALL {
-                ui.selectable_value(&mut selected, lang, lang.label());
+            for option in i18n::Language::ALL {
+                ui.selectable_value(&mut selected, option, option.label());
             }
         });
     if selected != app.language {
@@ -60,18 +63,19 @@ fn language_selector(ui: &mut egui::Ui, app: &mut HomePage, p: Palette) {
     }
 }
 
-fn theme_selector(ui: &mut egui::Ui, app: &mut HomePage, p: Palette) {
+fn theme_selector(ui: &mut egui::Ui, app: &mut AppState, p: theme::Palette) {
     let mut selected = app.theme_preference;
+    let language = app.language;
     egui::ComboBox::from_id_salt("header_theme")
         .selected_text(
-            RichText::new(selected.label(app.language))
+            RichText::new(selected.label(language))
                 .size(12.5)
                 .color(p.text),
         )
-        .width(88.0)
+        .width(86.0)
         .show_ui(ui, |ui| {
-            for pref in ThemePreference::ALL {
-                ui.selectable_value(&mut selected, pref, pref.label(app.language));
+            for option in theme::ThemePreference::ALL {
+                ui.selectable_value(&mut selected, option, option.label(language));
             }
         });
     if selected != app.theme_preference {
@@ -82,13 +86,15 @@ fn theme_selector(ui: &mut egui::Ui, app: &mut HomePage, p: Palette) {
 fn connection_pill(
     ui: &mut egui::Ui,
     status: &RedisStatus,
-    p: Palette,
+    p: theme::Palette,
     running: &str,
     stopped: &str,
     incomplete: &str,
 ) {
     let (label, fg, bg, border) = match status {
-        RedisStatus::Running { .. } => (running, p.success, p.pill_bg, Color32::from_rgb(40, 70, 48)),
+        RedisStatus::Running { .. } => {
+            (running, p.success, p.pill_bg, Color32::from_rgb(40, 70, 48))
+        }
         RedisStatus::Stopped => (stopped, p.danger, p.danger_soft, p.accent_border),
         RedisStatus::MissingInstall => (
             incomplete,
@@ -112,11 +118,11 @@ fn connection_pill(
         });
 }
 
-pub fn footer_status(ui: &mut egui::Ui, app: &HomePage, message: &str) {
+pub fn footer_status(ui: &mut egui::Ui, app: &AppState, message: &str) {
     let p = app.palette();
     let t = app.t();
     let text = if message.is_empty() {
-        t.ready.to_string()
+        t.ready.clone()
     } else {
         message.to_string()
     };
@@ -125,12 +131,5 @@ pub fn footer_status(ui: &mut egui::Ui, app: &HomePage, message: &str) {
     } else {
         p.text_dim
     };
-    ui.add(
-        egui::Label::new(
-            RichText::new(format!("{} · {text}", t.synced))
-                .size(12.0)
-                .color(color),
-        )
-        .wrap(),
-    );
+    ui.add(egui::Label::new(RichText::new(text).size(12.0).color(color)).wrap());
 }

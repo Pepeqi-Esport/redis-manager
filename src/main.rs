@@ -1,30 +1,31 @@
-// Hide the empty console window on Windows (GUI app).
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod app;
 mod config;
 mod views;
 
-use crate::app::helpers::{ensure_sidecar_config_files, window_icon, write_autostart_log};
-use crate::app::services::autostart_service;
-use crate::app::utils::{
-    fonts, APP_TITLE, AUTOSTART_ARG, WINDOW_INNER_SIZE, WINDOW_MIN_INNER_SIZE,
-};
+use crate::app::helpers::{logo_helper, path_helper, time_helper};
+use crate::app::states::autostart_state;
+use crate::app::utils::ui::fonts;
+use crate::config::app as app_config;
 use crate::views::HomePage;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
-    ensure_sidecar_config_files();
+    path_helper::ensure_sidecar_config_files();
 
-    // Silent login start: register this via HKCU Run as `redis-manager.exe --autostart`.
-    if std::env::args().skip(1).any(|arg| arg == AUTOSTART_ARG) {
-        match autostart_service::run_autostart() {
+    if std::env::args()
+        .skip(1)
+        .any(|arg| arg == app_config::AUTOSTART_ARG)
+    {
+        match autostart_state::run_autostart() {
             Ok(()) => {
-                let _ = write_autostart_log("autostart ok");
+                let _ = time_helper::write_autostart_log("Auto start successful");
                 std::process::exit(0);
             }
+
             Err(err) => {
-                let _ = write_autostart_log(&format!("autostart failed: {err}"));
+                let _ = time_helper::write_autostart_log(&format!("Auto start failed: {err}"));
                 std::process::exit(1);
             }
         }
@@ -32,15 +33,15 @@ fn main() -> eframe::Result<()> {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size(WINDOW_INNER_SIZE)
-            .with_min_inner_size(WINDOW_MIN_INNER_SIZE)
-            .with_title(APP_TITLE)
-            .with_icon(window_icon()),
+            .with_title(app_config::APP_TITLE)
+            .with_icon(logo_helper::load_window_icon())
+            .with_inner_size(app_config::WINDOW_INNER_SIZE)
+            .with_min_inner_size(app_config::WINDOW_MIN_INNER_SIZE),
         ..Default::default()
     };
 
     eframe::run_native(
-        APP_TITLE,
+        app_config::APP_TITLE,
         options,
         Box::new(|cc| {
             fonts::install(&cc.egui_ctx);

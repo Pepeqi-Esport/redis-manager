@@ -1,11 +1,9 @@
-use crate::app::helpers::{normalize_path, path_for_windows};
-use crate::app::services::redis_ctl_service::{self, RedisPaths};
-use crate::app::services::runtime_bundle_service;
-use crate::app::utils::{AUTOSTART_ARG, LEGACY_LAUNCHER_NAME, RUN_VALUE_NAME};
+use crate::app::helpers::path_helper;
+use crate::app::states::redis_state::{self, RedisPaths};
+use crate::app::states::runtime_bundle_state;
+use crate::config::app as constants;
 use std::path::{Path, PathBuf};
 
-#[cfg(windows)]
-use crate::app::utils::STARTUP_APPROVED_ENABLED;
 #[cfg(windows)]
 use winreg::enums::{HKEY_CURRENT_USER, KEY_ALL_ACCESS, KEY_READ, KEY_SET_VALUE, REG_BINARY};
 #[cfg(windows)]
@@ -25,10 +23,10 @@ pub enum DisableOutcome {
 
 /// Silent login start: extract runtime and start Redis without opening the UI.
 pub fn run_autostart() -> Result<(), String> {
-    runtime_bundle_service::ensure_extracted()?;
+    runtime_bundle_state::ensure_extracted()?;
     let paths = RedisPaths::discover()
         .ok_or_else(|| "Redis runtime not found after extract.".to_string())?;
-    redis_ctl_service::start(&paths)?;
+    redis_state::start(&paths)?;
     Ok(())
 }
 
@@ -113,13 +111,13 @@ fn legacy_launcher_exists(paths: &RedisPaths) -> bool {
 #[cfg(windows)]
 fn create_entry() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| format!("Failed to resolve app path: {e}"))?;
-    let exe = normalize_path(&exe);
+    let exe = path_helper::normalize_path(&exe);
     if !exe.is_file() {
         return Err(format!("App executable not found:\n{}", exe.display()));
     }
 
     // Run the same binary headlessly at logon. Avoids fragile VBS + Cygwin path issues.
-    let command = format!("\"{}\" {AUTOSTART_ARG}", path_for_windows(&exe));
+    let command = format!("\"{}\" {}", path_helper::path_for_windows(&exe), constants::AUTOSTART_ARG);
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let (run_key, _) = hkcu
@@ -130,7 +128,7 @@ fn create_entry() -> Result<(), String> {
         .map_err(|e| format!("Failed to open Run registry key: {e}"))?;
 
     run_key
-        .set_value(RUN_VALUE_NAME, &command)
+        .set_value(constants::RUN_VALUE_NAME, &command)
         .map_err(|e| format!("Failed to write startup entry: {e}"))?;
 
     // Keep the entry enabled in Windows Startup Apps settings.
@@ -143,10 +141,10 @@ fn create_entry() -> Result<(), String> {
 
     approved_key
         .set_raw_value(
-            RUN_VALUE_NAME,
+            constants::RUN_VALUE_NAME,
             &RegValue {
                 vtype: REG_BINARY,
-                bytes: STARTUP_APPROVED_ENABLED.to_vec().into(),
+                bytes: constants::STARTUP_APPROVED_ENABLED.to_vec().into(),
             },
         )
         .map_err(|e| format!("Failed to enable startup approval: {e}"))?;
@@ -167,7 +165,7 @@ fn remove_entry(paths: Option<&RedisPaths>) -> Result<(), String> {
                 .map_err(|e| format!("Failed to open Run registry key: {e}"))?;
 
             run_key
-                .delete_value(RUN_VALUE_NAME)
+                .delete_value(constants::RUN_VALUE_NAME)
                 .map_err(|e| format!("Failed to delete startup entry: {e}"))?;
         }
 
@@ -177,7 +175,7 @@ fn remove_entry(paths: Option<&RedisPaths>) -> Result<(), String> {
             r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run",
             KEY_SET_VALUE,
         ) {
-            let _ = approved_key.delete_value(RUN_VALUE_NAME);
+            let _ = approved_key.delete_value(constants::RUN_VALUE_NAME);
         }
 
         if let Some(paths) = paths {
@@ -204,9 +202,9 @@ fn read_run_value() -> Option<String> {
     let run_key = hkcu
         .open_subkey_with_flags(r"Software\Microsoft\Windows\CurrentVersion\Run", KEY_READ)
         .ok()?;
-    run_key.get_value::<String, _>(RUN_VALUE_NAME).ok()
+    run_key.get_value::<String, _>(constants::RUN_VALUE_NAME).ok()
 }
 
 fn legacy_launcher_path(redis_root: &Path) -> PathBuf {
-    redis_root.join(LEGACY_LAUNCHER_NAME)
+    redis_root.join(constants::LEGACY_LAUNCHER_NAME)
 }

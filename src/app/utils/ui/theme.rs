@@ -10,12 +10,12 @@ pub enum ThemePreference {
 impl ThemePreference {
     pub const ALL: [Self; 3] = [Self::System, Self::Light, Self::Dark];
 
-    pub fn label(self, language: crate::app::utils::Language) -> &'static str {
+    pub fn label(self, language: crate::app::utils::locale::i18n::Language) -> &'static str {
         let t = language.t();
         match self {
-            Self::System => t.theme_system,
-            Self::Light => t.theme_light,
-            Self::Dark => t.theme_dark,
+            Self::System => t.theme_system.as_str(),
+            Self::Light => t.theme_light.as_str(),
+            Self::Dark => t.theme_dark.as_str(),
         }
     }
 
@@ -158,10 +158,10 @@ pub fn configure_style(ctx: &egui::Context) {
             TextStyle::Heading,
             FontId::new(24.0, FontFamily::Proportional),
         );
-        style.text_styles.insert(
-            TextStyle::Body,
-            FontId::new(14.0, FontFamily::Proportional),
-        );
+
+        style
+            .text_styles
+            .insert(TextStyle::Body, FontId::new(14.0, FontFamily::Proportional));
         style.text_styles.insert(
             TextStyle::Button,
             FontId::new(13.5, FontFamily::Proportional),
@@ -234,6 +234,7 @@ pub fn apply_theme(ctx: &egui::Context, preference: ThemePreference) {
         ThemePreference::Light => egui::ThemePreference::Light,
         ThemePreference::Dark => egui::ThemePreference::Dark,
     });
+
     ctx.set_visuals_of(egui::Theme::Dark, build_visuals(true));
     ctx.set_visuals_of(egui::Theme::Light, build_visuals(false));
 }

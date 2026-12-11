@@ -1,6 +1,6 @@
-use crate::app::services::autostart_service::{self, DisableOutcome, EnableOutcome};
-use crate::app::services::redis_ctl_service::{self, RedisPaths, RedisStatus};
-use crate::app::services::update_service::{self, UpdateCheckResult, UpdateInfo, UpdateKind};
+use crate::app::states::autostart_state::{self, DisableOutcome, EnableOutcome};
+use crate::app::states::redis_state::{self, RedisPaths, RedisStatus};
+use crate::app::states::update_state::{self, UpdateCheckResult, UpdateInfo, UpdateKind};
 use std::sync::mpsc::{Receiver, Sender};
 
 pub enum UiAction {
@@ -60,7 +60,7 @@ pub fn worker_loop(
             UiAction::Refresh => {
                 let status = paths
                     .as_ref()
-                    .map(redis_ctl_service::status)
+                    .map(redis_state::status)
                     .unwrap_or(RedisStatus::MissingInstall);
                 let _ = out.send(WorkerMsg::Status(status));
             }
@@ -73,8 +73,8 @@ pub fn worker_loop(
                     });
                     continue;
                 };
-                let result = redis_ctl_service::start(paths);
-                let status = redis_ctl_service::status(paths);
+                let result = redis_state::start(paths);
+                let status = redis_state::status(paths);
                 let _ = out.send(match result {
                     Ok(()) => WorkerMsg::Done {
                         ok: true,
@@ -97,8 +97,8 @@ pub fn worker_loop(
                     });
                     continue;
                 };
-                let result = redis_ctl_service::stop(paths);
-                let status = redis_ctl_service::status(paths);
+                let result = redis_state::stop(paths);
+                let status = redis_state::status(paths);
                 let _ = out.send(match result {
                     Ok(()) => WorkerMsg::Done {
                         ok: true,
@@ -115,33 +115,27 @@ pub fn worker_loop(
             UiAction::SetAutostart(enabled) => {
                 let result: Result<(bool, AppMessage), AppMessage> = if enabled {
                     match paths.as_ref() {
-                        Some(paths) => autostart_service::enable(paths)
+                        Some(paths) => autostart_state::enable(paths)
                             .map(|outcome| {
-                                (
-                                    true,
-                                    match outcome {
-                                        EnableOutcome::Created => AppMessage::AutostartEnabled,
-                                        EnableOutcome::Recreated => {
-                                            AppMessage::AutostartEnabledRecreated
-                                        }
-                                    },
-                                )
+                                let msg = match outcome {
+                                    EnableOutcome::Created => AppMessage::AutostartEnabled,
+                                    EnableOutcome::Recreated => {
+                                        AppMessage::AutostartEnabledRecreated
+                                    }
+                                };
+                                (true, msg)
                             })
                             .map_err(AppMessage::Detail),
                         None => Err(AppMessage::RuntimeNotFound),
                     }
                 } else {
-                    autostart_service::disable(paths.as_ref())
+                    autostart_state::disable(paths.as_ref())
                         .map(|outcome| {
-                            (
-                                false,
-                                match outcome {
-                                    DisableOutcome::Removed => AppMessage::AutostartDisabled,
-                                    DisableOutcome::AlreadyAbsent => {
-                                        AppMessage::AutostartAlreadyOff
-                                    }
-                                },
-                            )
+                            let msg = match outcome {
+                                DisableOutcome::Removed => AppMessage::AutostartDisabled,
+                                DisableOutcome::AlreadyAbsent => AppMessage::AutostartAlreadyOff,
+                            };
+                            (false, msg)
                         })
                         .map_err(AppMessage::Detail)
                 };
@@ -154,23 +148,23 @@ pub fn worker_loop(
                     },
                     Err(message) => WorkerMsg::AutostartDone {
                         ok: false,
-                        enabled: autostart_service::is_enabled(),
+                        enabled: autostart_state::is_enabled(),
                         message,
                     },
                 });
             }
             UiAction::CheckUpdate { silent } => {
-                let result = update_service::check_for_update();
+                let result = update_state::check_for_update();
                 let _ = out.send(WorkerMsg::UpdateCheck { silent, result });
             }
             UiAction::ApplyUpdate(info) => {
                 // Best-effort stop so redis-server.exe isn't locking files during replace.
                 if let Some(paths) = paths.as_ref() {
-                    let _ = redis_ctl_service::stop(paths);
+                    let _ = redis_state::stop(paths);
                 }
                 let version = info.version.clone();
                 let kind = info.kind;
-                let result = update_service::apply_update(&info);
+                let result = update_state::apply_update(&info);
                 let _ = out.send(match result {
                     Ok(()) => WorkerMsg::UpdateApply {
                         ok: true,

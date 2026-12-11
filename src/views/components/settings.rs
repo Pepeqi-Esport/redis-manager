@@ -1,14 +1,14 @@
-use crate::app::services::redis_ctl_service::RedisStatus;
-use crate::app::services::worker_service::UiAction;
+use crate::app::states::app_state::AppState;
+use crate::app::states::redis_state::RedisStatus;
+use crate::app::states::worker_state::UiAction;
 use crate::views::components::widgets::{accent_toggle, section_card, toggle_row};
-use crate::views::pages::HomePage;
 use eframe::egui::{self, Color32, RichText, Stroke, Vec2};
 
-pub fn settings_panel(ui: &mut egui::Ui, app: &mut HomePage) {
+pub fn settings_panel(ui: &mut egui::Ui, app: &mut AppState) {
     let p = app.palette();
     let t = app.t();
-    section_card(ui, p, t.settings, |ui| {
-        toggle_row(ui, p, t.redis_service, |ui| {
+    section_card(ui, p, &t.settings, |ui| {
+        toggle_row(ui, p, &t.redis_service, |ui| {
             let running = matches!(app.status, RedisStatus::Running { .. });
             let can_toggle = !app.busy
                 && app.paths.as_ref().is_some_and(|paths| paths.exists())
@@ -27,7 +27,7 @@ pub fn settings_panel(ui: &mut egui::Ui, app: &mut HomePage) {
 
         ui.add_space(12.0);
 
-        toggle_row(ui, p, t.launch_on_startup, |ui| {
+        toggle_row(ui, p, &t.launch_on_startup, |ui| {
             let mut enabled = app.autostart_enabled;
             ui.add_enabled_ui(!app.autostart_busy && app.paths.is_some(), |ui| {
                 if accent_toggle(ui, p, &mut enabled) {
@@ -38,17 +38,13 @@ pub fn settings_panel(ui: &mut egui::Ui, app: &mut HomePage) {
         });
 
         ui.add_space(12.0);
-        ui.label(
-            RichText::new(t.startup_hint)
-                .size(12.0)
-                .color(p.text_dim),
-        );
+        ui.label(RichText::new(&t.startup_hint).size(12.0).color(p.text_dim));
 
         ui.add_space(14.0);
         let update_label = if app.update_busy {
-            t.checking_for_updates
+            t.checking_for_updates.as_str()
         } else {
-            t.check_for_updates
+            t.check_for_updates.as_str()
         };
         if ui
             .add_enabled(

@@ -1,3 +1,3 @@
-pub fn lerp_u8(a: u8, b: u8, t: f32) -> u8 {
-    (a as f32 + (b as f32 - a as f32) * t).round() as u8
+pub fn blend_color_channel(from: u8, to: u8, progress: f32) -> u8 {
+    (from as f32 + (to as f32 - from as f32) * progress).round() as u8
 }

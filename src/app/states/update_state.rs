@@ -1,15 +1,9 @@
-//! App update checks against the public updater API (see `.env`).
+//! Desktop update orchestration (version comparison, download, portable/installer apply).
 
-use crate::app::helpers::{is_setup_install, path_for_windows};
-use serde::Deserialize;
-use std::fs::File;
-use std::io::{copy, Write};
+use crate::app::api::update_api::{self, AppData};
+use crate::app::helpers::path_helper;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
-
-const DEFAULT_API_UPDATE_URL: &str = "https://app-updater.fikrisabriansyah.my.id";
-const DEFAULT_API_UPDATE_CODE: &str = "redis_manager";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpdateKind {
@@ -30,81 +24,12 @@ pub enum UpdateCheckResult {
     Available(UpdateInfo),
 }
 
-#[derive(Deserialize)]
-struct ApiResponse {
-    status: bool,
-    #[serde(default)]
-    message: String,
-    data: Option<AppData>,
-}
-
-#[derive(Deserialize)]
-struct AppData {
-    version: String,
-    windows_x64_installer_file_url: Option<String>,
-    windows_x64_portable_file_url: Option<String>,
-    windows_arm64_installer_file_url: Option<String>,
-    windows_arm64_portable_file_url: Option<String>,
-}
-
-fn env_or_embedded(runtime_key: &str, embedded: Option<&str>, fallback: &str) -> String {
-    if let Ok(value) = std::env::var(runtime_key) {
-        let trimmed = value.trim();
-        if !trimmed.is_empty() {
-            return trimmed.to_string();
-        }
-    }
-    embedded
-        .map(str::trim)
-        .filter(|v| !v.is_empty())
-        .unwrap_or(fallback)
-        .to_string()
-}
-
-pub fn api_update_url() -> String {
-    let base = env_or_embedded(
-        "API_UPDATE_URL",
-        option_env!("API_UPDATE_URL"),
-        DEFAULT_API_UPDATE_URL,
-    );
-    let code = env_or_embedded(
-        "API_UPDATE_CODE",
-        option_env!("API_UPDATE_CODE"),
-        DEFAULT_API_UPDATE_CODE,
-    );
-    format!(
-        "{}/api/application/detail?code={}",
-        base.trim_end_matches('/'),
-        code
-    )
-}
-
 pub fn current_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
 pub fn check_for_update() -> Result<UpdateCheckResult, String> {
-    let url = api_update_url();
-    let body = ureq::get(&url)
-        .timeout(Duration::from_secs(15))
-        .call()
-        .map_err(|e| format!("update check failed: {e}"))?
-        .into_string()
-        .map_err(|e| format!("update check failed: {e}"))?;
-
-    let parsed: ApiResponse =
-        serde_json::from_str(&body).map_err(|e| format!("invalid update response: {e}"))?;
-    if !parsed.status {
-        let msg = if parsed.message.trim().is_empty() {
-            "update API returned an error".to_string()
-        } else {
-            parsed.message
-        };
-        return Err(msg);
-    }
-    let data = parsed
-        .data
-        .ok_or_else(|| "update API returned no application data".to_string())?;
+    let data = update_api::fetch_app_detail()?;
 
     let remote = data.version.trim().trim_start_matches('v');
     let current = current_version().trim().trim_start_matches('v');
@@ -116,7 +41,7 @@ pub fn check_for_update() -> Result<UpdateCheckResult, String> {
 
     // Newer version only counts as an update when the matching package exists.
     match pick_download(&data) {
-        Some((url, kind)) if remote_file_available(&url) => {
+        Some((url, kind)) if update_api::remote_file_available(&url) => {
             Ok(UpdateCheckResult::Available(UpdateInfo {
                 version: remote.to_string(),
                 download_url: url,
@@ -126,30 +51,6 @@ pub fn check_for_update() -> Result<UpdateCheckResult, String> {
         _ => Ok(UpdateCheckResult::UpToDate {
             current: current.to_string(),
         }),
-    }
-}
-
-fn remote_file_available(url: &str) -> bool {
-    let head = ureq::head(url).timeout(Duration::from_secs(10)).call();
-    match head {
-        Ok(resp) => (200..400).contains(&resp.status()),
-        Err(ureq::Error::Status(code, _)) => (200..400).contains(&code),
-        Err(_) => {
-            // Some hosts reject HEAD; probe with a ranged GET instead.
-            let ranged = ureq::get(url)
-                .set("Range", "bytes=0-0")
-                .timeout(Duration::from_secs(10))
-                .call();
-            match ranged {
-                Ok(resp) => {
-                    matches!(resp.status(), 200 | 206) || (200..400).contains(&resp.status())
-                }
-                Err(ureq::Error::Status(code, _)) => {
-                    matches!(code, 200 | 206) || (200..400).contains(&code)
-                }
-                Err(_) => false,
-            }
-        }
     }
 }
 
@@ -166,7 +67,7 @@ fn pick_download(data: &AppData) -> Option<(String, UpdateKind)> {
     };
 
     // Setup installs must update via setup; portable installs via portable.
-    if is_setup_install() {
+    if path_helper::is_setup_install() {
         installer.map(|url| (url, UpdateKind::Installer))
     } else {
         portable.map(|url| (url, UpdateKind::Portable))
@@ -225,7 +126,7 @@ pub fn apply_update(info: &UpdateInfo) -> Result<(), String> {
         UpdateKind::Installer => format!("redis-manager-setup-{}.exe", info.version),
     };
     let download_path = temp_dir.join(file_name);
-    download_file(&info.download_url, &download_path)?;
+    update_api::download_file(&info.download_url, &download_path)?;
 
     match info.kind {
         UpdateKind::Portable => launch_portable_replace(&download_path)?,
@@ -240,23 +141,8 @@ fn update_temp_dir() -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-fn download_file(url: &str, dest: &Path) -> Result<(), String> {
-    let response = ureq::get(url)
-        .timeout(Duration::from_secs(120))
-        .call()
-        .map_err(|e| format!("download failed: {e}"))?;
-
-    let mut reader = response.into_reader();
-    let mut file =
-        File::create(dest).map_err(|e| format!("failed to create {}: {e}", dest.display()))?;
-    copy(&mut reader, &mut file).map_err(|e| format!("failed to write download: {e}"))?;
-    file.flush()
-        .map_err(|e| format!("failed to flush download: {e}"))?;
-    Ok(())
-}
-
 fn launch_installer(installer: &Path) -> Result<(), String> {
-    let installer_path = path_for_windows(installer);
+    let installer_path = path_helper::path_for_windows(installer);
     // Elevate via UAC — setup installs target Program Files.
     let ps = format!(
         "Start-Process -FilePath '{}' -Verb RunAs",
@@ -277,7 +163,7 @@ fn launch_installer(installer: &Path) -> Result<(), String> {
 }
 
 fn launch_portable_replace(new_exe: &Path) -> Result<(), String> {
-    if is_setup_install() {
+    if path_helper::is_setup_install() {
         return Err(
             "This install was set up with the installer. Use the setup package to update.".into(),
         );
@@ -285,8 +171,8 @@ fn launch_portable_replace(new_exe: &Path) -> Result<(), String> {
 
     let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let script = update_temp_dir()?.join("redis-manager-apply-update.cmd");
-    let new_path = path_for_windows(new_exe);
-    let old_path = path_for_windows(&current_exe);
+    let new_path = path_helper::path_for_windows(new_exe);
+    let old_path = path_helper::path_for_windows(&current_exe);
     let script_body = format!(
         "@echo off\r\n\
          setlocal\r\n\
@@ -303,7 +189,7 @@ fn launch_portable_replace(new_exe: &Path) -> Result<(), String> {
         .map_err(|e| format!("failed to write update script: {e}"))?;
 
     // One /C string keeps quoting intact for `start "" "path with spaces.cmd"`.
-    let launch = format!("start \"\" /MIN \"{}\"", path_for_windows(&script));
+    let launch = format!("start \"\" /MIN \"{}\"", path_helper::path_for_windows(&script));
     Command::new("cmd")
         .args(["/C", &launch])
         .spawn()

@@ -1,5 +1,5 @@
-use crate::app::helpers::path_beside_exe;
-use crate::app::utils::{BUNDLE_MARKER_NAME, RUNTIME_DIR};
+use crate::app::helpers::path_helper;
+use crate::config::app as constants;
 use rust_embed::Embed;
 use std::fs;
 use std::io;
@@ -18,7 +18,7 @@ struct RedisRuntime;
 
 /// Directory where embedded Redis files are extracted (next to the exe).
 pub fn install_dir() -> Result<PathBuf, String> {
-    path_beside_exe(RUNTIME_DIR)
+    path_helper::path_beside_exe(constants::RUNTIME_DIR)
 }
 
 /// Ensure embedded runtime exists on disk. Re-extracts when the app version changes.
@@ -26,7 +26,7 @@ pub fn install_dir() -> Result<PathBuf, String> {
 /// still succeeds; they will refresh on the next launch after Redis is stopped.
 pub fn ensure_extracted() -> Result<PathBuf, String> {
     let dir = install_dir()?;
-    let marker = dir.join(BUNDLE_MARKER_NAME);
+    let marker = dir.join(constants::BUNDLE_MARKER_NAME);
     let bundle_id = bundle_id();
 
     let up_to_date = dir.join("redis-server.exe").is_file()
