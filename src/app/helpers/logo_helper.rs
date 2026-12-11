@@ -1,11 +1,11 @@
 use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
 use image::imageops::FilterType;
 
-/// Logo untuk ditampilkan di UI (berasal dari `assets/images/logo.png`).
-const UI_LOGO_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/logo-ui-256.png"));
+/// Logo untuk ditampilkan di UI (langsung dari `assets/images/logo.png`).
+const UI_LOGO_PNG: &[u8] = include_bytes!("../../../assets/images/logo.png");
 
-/// Icon window / taskbar (berasal dari `assets/images/logo.ico` -> `assets/images/logo-256.png`).
-const WINDOW_ICON_PNG: &[u8] = include_bytes!("../../../assets/images/logo-256.png");
+/// Icon window / taskbar (langsung dari `assets/images/logo.ico`).
+const WINDOW_ICON_ICO: &[u8] = include_bytes!("../../../assets/images/logo.ico");
 
 fn load_rgba_pixels(bytes: &[u8], side_px: u32, label: &str) -> (Vec<u8>, u32, u32) {
     let loaded = image::load_from_memory(bytes);
@@ -33,7 +33,7 @@ fn load_rgba_pixels(bytes: &[u8], side_px: u32, label: &str) -> (Vec<u8>, u32, u
 }
 
 pub fn load_window_icon() -> egui::IconData {
-    let (pixels, width, height) = load_rgba_pixels(WINDOW_ICON_PNG, 256, "logo-256.png");
+    let (pixels, width, height) = load_rgba_pixels(WINDOW_ICON_ICO, 256, "logo.ico");
 
     egui::IconData {
         rgba: pixels,

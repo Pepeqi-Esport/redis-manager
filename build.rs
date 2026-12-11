@@ -1,9 +1,9 @@
-//! Derive logo-256.png from assets/images/logo.ico, resize assets/images/logo.png
-//! for the UI header, and embed assets/images/logo.ico as the Windows .exe icon.
+//! Embed `assets/images/logo.ico` as the Windows .exe icon and embed selected `.env` keys.
 //!
 //! On the GNU toolchain, rustc's `--gc-sections` drops unreferenced
 //! resource objects unless we force `--whole-archive`.
 
+#[cfg(windows)]
 use std::path::PathBuf;
 
 fn main() {
@@ -12,14 +12,6 @@ fn main() {
     // Rebuild when embedded Redis runtime files change.
     println!("cargo:rerun-if-changed=runtime/redis");
     embed_dotenv();
-
-    if let Err(e) = generate_ui_logo() {
-        panic!("failed to generate UI logo from assets/images/logo.png: {e}");
-    }
-
-    if let Err(e) = generate_logo_256_from_ico() {
-        panic!("failed to generate logo-256.png from assets/images/logo.ico: {e}");
-    }
 
     #[cfg(windows)]
     {
@@ -52,49 +44,6 @@ fn embed_dotenv() {
             println!("cargo:rustc-env={key}={value}");
         }
     }
-}
-
-/// Resize `assets/images/logo.png` into `OUT_DIR/logo-ui-256.png` for the UI header.
-fn generate_ui_logo() -> Result<(), Box<dyn std::error::Error>> {
-    const SRC: &str = "assets/images/logo.png";
-    let out = PathBuf::from(std::env::var("OUT_DIR")?);
-    let dst = out.join("logo-ui-256.png");
-
-    let src = image::open(SRC)?.to_rgba8();
-    let resized = image::imageops::resize(&src, 256, 256, image::imageops::FilterType::Lanczos3);
-    resized.save(&dst)?;
-    Ok(())
-}
-
-/// Extract the largest icon from `assets/images/logo.ico` into `assets/images/logo-256.png`.
-fn generate_logo_256_from_ico() -> Result<(), Box<dyn std::error::Error>> {
-    const SRC: &str = "assets/images/logo.ico";
-    const DST: &str = "assets/images/logo-256.png";
-
-    let file = std::fs::File::open(SRC)?;
-    let icon_dir = ico::IconDir::read(file)?;
-    let best_entry = icon_dir
-        .entries()
-        .iter()
-        .max_by_key(|entry| entry.width() * entry.height())
-        .ok_or("logo.ico has no icon entries")?;
-
-    let decoded = best_entry.decode()?;
-    let rgba = image::RgbaImage::from_raw(
-        decoded.width(),
-        decoded.height(),
-        decoded.rgba_data().to_vec(),
-    )
-    .ok_or("failed to decode RGBA pixels from logo.ico")?;
-
-    let final_image = if rgba.width() == 256 && rgba.height() == 256 {
-        rgba
-    } else {
-        image::imageops::resize(&rgba, 256, 256, image::imageops::FilterType::Lanczos3)
-    };
-    final_image.save(DST)?;
-    println!("cargo:rerun-if-changed={DST}");
-    Ok(())
 }
 
 #[cfg(windows)]
