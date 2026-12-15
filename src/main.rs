@@ -8,7 +8,7 @@ use crate::app::helpers::{logo_helper, path_helper, time_helper};
 use crate::app::states::autostart_state;
 use crate::app::utils::ui::fonts;
 use crate::config::app as app_config;
-use crate::views::HomePage;
+use crate::views::pages::home::index_page::HomePage;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {

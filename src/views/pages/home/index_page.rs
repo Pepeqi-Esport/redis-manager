@@ -1,5 +1,5 @@
 use crate::app::states::app_state::AppState;
-use crate::views::layouts::main_layout;
+use crate::views::layouts::main;
 use eframe::egui;
 
 pub struct HomePage {
@@ -20,6 +20,6 @@ impl eframe::App for HomePage {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        main_layout(ui, &mut self.state);
+        main::main_layout(ui, &mut self.state);
     }
 }

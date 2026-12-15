@@ -1,7 +1,5 @@
 use crate::app::states::app_state::AppState;
-use crate::views::components::{
-    app_header, footer_status, metric_panel, metric_panel_missing, settings_panel, update_banner,
-};
+use crate::views::components::{header, metric, settings, update_banner};
 use eframe::egui;
 
 pub fn main_layout(ui: &mut egui::Ui, state: &mut AppState) {
@@ -15,9 +13,9 @@ pub fn main_layout(ui: &mut egui::Ui, state: &mut AppState) {
         )
         .show(ui, |ui| {
             let logo = state.logo.clone();
-            app_header(ui, state, &logo);
+            header::app_header(ui, state, &logo);
             ui.add_space(14.0);
-            update_banner(ui, state);
+            update_banner::update_banner(ui, state);
             ui.add_space(4.0);
 
             let available = ui.available_width();
@@ -32,9 +30,9 @@ pub fn main_layout(ui: &mut egui::Ui, state: &mut AppState) {
                     egui::Layout::top_down(egui::Align::Min),
                     |ui| {
                         if state.paths.is_some() {
-                            metric_panel(ui, state);
+                            metric::metric_panel(ui, state);
                         } else {
-                            metric_panel_missing(ui, state);
+                            metric::metric_panel_missing(ui, state);
                         }
                     },
                 );
@@ -45,12 +43,12 @@ pub fn main_layout(ui: &mut egui::Ui, state: &mut AppState) {
                     egui::vec2(col_w, columns_h),
                     egui::Layout::top_down(egui::Align::Min),
                     |ui| {
-                        settings_panel(ui, state);
+                        settings::settings_panel(ui, state);
                     },
                 );
             });
 
             ui.add_space(14.0);
-            footer_status(ui, state, &state.last_message.clone());
+            header::footer_status(ui, state, &state.last_message.clone());
         });
 }
