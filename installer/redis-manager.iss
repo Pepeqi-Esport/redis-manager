@@ -1,9 +1,9 @@
 ; Redis Manager Windows installer (Inno Setup 7; also works with 6)
 ; Build: cargo release   (or .\scripts\build-installer.ps1)
+; Targets come from .env: BUILD_WINDOWS_X64 / BUILD_WINDOWS_ARM64
 ; Compile with /DMyArch=x64 or /DMyArch=arm64.
-; Expects portable binaries:
-;   dist\redis-manager-portable-{version}-x64.exe
-;   dist\redis-manager-portable-{version}-arm64.exe
+; Expects the matching portable binary:
+;   dist\redis-manager-portable-{version}-{arch}.exe
 ; Installed process name stays redis-manager.exe (shortcuts / taskkill / autostart).
 
 #define MyAppName "Redis Manager"

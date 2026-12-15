@@ -36,16 +36,26 @@ cargo build --release
 
 Binary output: `target/debug/redis-manager.exe` or `target/release/redis-manager.exe`.
 
-### Windows release (4 artifacts)
+### Windows release (portable + setup)
 
-Produces portable + setup for x64 and ARM64 under `dist\`:
+Controlled by `.env`:
 
-- `redis-manager-setup-{version}-x64.exe`
+```env
+BUILD_WINDOWS_X64=true
+BUILD_WINDOWS_ARM64=false
+```
+
+For each enabled arch, `cargo release` produces both artifacts under `dist\`:
+
+- `redis-manager-portable-{version}-{arch}.exe`
+- `redis-manager-setup-{version}-{arch}.exe`
+
+Example with only x64 enabled:
+
 - `redis-manager-portable-{version}-x64.exe`
-- `redis-manager-setup-{version}-arm64.exe`
-- `redis-manager-portable-{version}-arm64.exe`
+- `redis-manager-setup-{version}-x64.exe`
 
-Requires **Rust MSVC** targets (`x86_64`, `aarch64`), Visual Studio **ARM64** build tools for cross-compile, and [Inno Setup 7](https://jrsoftware.org/isinfo.php) (6 also works).
+Requires **Rust MSVC** targets for the enabled arch(es). ARM64 also needs Visual Studio **ARM64** build tools. [Inno Setup 7](https://jrsoftware.org/isinfo.php) is required for setup packages (6 also works).
 
 ```powershell
 cargo release

@@ -1,10 +1,13 @@
-﻿# Build Windows x64 + ARM64 release artifacts into dist\:
-#   redis-manager-portable-{version}-x64.exe
-#   redis-manager-portable-{version}-arm64.exe
-#   redis-manager-setup-{version}-x64.exe   (Inno Setup)
-#   redis-manager-setup-{version}-arm64.exe   (Inno Setup)
+﻿# Build Windows release artifacts into dist\ based on .env flags:
+#   BUILD_WINDOWS_X64=true|false
+#   BUILD_WINDOWS_ARM64=true|false
 #
-# Requires: Rust MSVC targets (incl. aarch64), Visual Studio ARM64 tools, Inno Setup 7 (or 6)
+# For each enabled arch:
+#   redis-manager-portable-{version}-{arch}.exe
+#   redis-manager-setup-{version}-{arch}.exe   (Inno Setup)
+#
+# Requires: Rust MSVC targets, Visual Studio tools (ARM64 tools only if ARM64 enabled),
+#           Inno Setup 7 (or 6)
 # Usage: cargo release   (or: .\scripts\build-installer.ps1)
 
 $ErrorActionPreference = "Stop"
@@ -53,6 +56,48 @@ function Invoke-Native {
     } finally {
         $ErrorActionPreference = $prev
     }
+}
+
+function Read-DotEnvBool {
+    param(
+        [Parameter(Mandatory)] [string] $Key,
+        [bool] $Default = $false
+    )
+
+    $envFile = Join-Path $Root ".env"
+    if (-not (Test-Path $envFile)) {
+        return $Default
+    }
+
+    $lines = Get-Content $envFile
+    foreach ($line in $lines) {
+        $trimmed = $line.Trim()
+        if ($trimmed -eq "" -or $trimmed.StartsWith("#")) {
+            continue
+        }
+
+        $parts = $trimmed.Split("=", 2)
+        if ($parts.Count -lt 2) {
+            continue
+        }
+
+        $name = $parts[0].Trim()
+        if ($name -ne $Key) {
+            continue
+        }
+
+        $value = $parts[1].Trim().Trim('"').Trim("'").ToLowerInvariant()
+        if ($value -eq "true" -or $value -eq "1" -or $value -eq "yes" -or $value -eq "on") {
+            return $true
+        }
+        if ($value -eq "false" -or $value -eq "0" -or $value -eq "no" -or $value -eq "off") {
+            return $false
+        }
+
+        return $Default
+    }
+
+    return $Default
 }
 
 function Ensure-MsvcToolchain {
@@ -164,10 +209,30 @@ function Build-Installer([string]$Iscc, [string]$Version, [string]$Arch, [string
     Write-Host "==> setup: dist\$ExpectedName" -ForegroundColor Green
 }
 
+$BuildX64 = Read-DotEnvBool -Key "BUILD_WINDOWS_X64" -Default $true
+$BuildArm64 = Read-DotEnvBool -Key "BUILD_WINDOWS_ARM64" -Default $false
+
+Write-Host "==> BUILD_WINDOWS_X64=$BuildX64" -ForegroundColor Cyan
+Write-Host "==> BUILD_WINDOWS_ARM64=$BuildArm64" -ForegroundColor Cyan
+
+if (-not $BuildX64 -and -not $BuildArm64) {
+    throw @"
+No Windows build targets enabled.
+Set at least one of these in .env:
+  BUILD_WINDOWS_X64=true
+  BUILD_WINDOWS_ARM64=true
+"@
+}
+
 Ensure-MsvcToolchain
-Ensure-Arm64MsvcTools
-Ensure-RustTarget $Target64
-Ensure-RustTarget $TargetArm64
+
+if ($BuildX64) {
+    Ensure-RustTarget $Target64
+}
+if ($BuildArm64) {
+    Ensure-Arm64MsvcTools
+    Ensure-RustTarget $TargetArm64
+}
 
 $cargoToml = Get-Content (Join-Path $Root "Cargo.toml") -Raw
 if ($cargoToml -match '(?m)^version\s*=\s*"([^"]+)"') {
@@ -187,8 +252,16 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 # Remove previous release artifacts so dist\ stays clean.
 Get-ChildItem $dist -Filter "redis-manager-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
 
-Build-Portable $Target64 $Portable64
-Build-Portable $TargetArm64 $PortableArm64
+$builtArtifacts = @()
+
+if ($BuildX64) {
+    Build-Portable $Target64 $Portable64
+    $builtArtifacts += $Portable64
+}
+if ($BuildArm64) {
+    Build-Portable $TargetArm64 $PortableArm64
+    $builtArtifacts += $PortableArm64
+}
 
 $ico = Join-Path $Root "installer\app.ico"
 if (-not (Test-Path $ico)) {
@@ -203,11 +276,16 @@ Install from https://jrsoftware.org/isinfo.php then re-run this script.
 "@
 }
 
-Build-Installer $iscc $version "x64" $Setup64
-Build-Installer $iscc $version "arm64" $SetupArm64
+if ($BuildX64) {
+    Build-Installer $iscc $version "x64" $Setup64
+    $builtArtifacts += $Setup64
+}
+if ($BuildArm64) {
+    Build-Installer $iscc $version "arm64" $SetupArm64
+    $builtArtifacts += $SetupArm64
+}
 
 Write-Host "==> release artifacts in dist\" -ForegroundColor Green
-Write-Host "    $Setup64"
-Write-Host "    $Portable64"
-Write-Host "    $SetupArm64"
-Write-Host "    $PortableArm64"
+foreach ($name in $builtArtifacts) {
+    Write-Host "    $name"
+}

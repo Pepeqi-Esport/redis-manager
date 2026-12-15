@@ -1,4 +1,6 @@
-//! `cargo release` → x64 + ARM64 MSVC build + Inno Setup installer.
+//! `cargo release` → Windows MSVC build + Inno Setup installer.
+//! Targets come from `.env` (`BUILD_WINDOWS_X64`, `BUILD_WINDOWS_ARM64`).
+//! Each enabled arch produces portable + setup under `dist\`.
 //! Invokes `scripts/build-installer.ps1` from the repo root.
 
 use std::path::PathBuf;
