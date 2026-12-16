@@ -30,15 +30,27 @@ pub fn path_beside_exe(relative: impl AsRef<Path>) -> Result<PathBuf, String> {
     Ok(exe_dir()?.join(relative))
 }
 
+/// `%LOCALAPPDATA%\RedisManager` (falls back beside the exe if the env var is missing).
+pub fn app_data_dir() -> PathBuf {
+    if let Some(base) = std::env::var_os("LOCALAPPDATA") {
+        return PathBuf::from(base).join("RedisManager");
+    }
+    exe_dir_or_cwd()
+}
+
+pub fn ensure_app_data_dir() -> Result<PathBuf, String> {
+    let dir = app_data_dir();
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Failed to create app data dir {}: {e}", dir.display()))?;
+    Ok(dir)
+}
+
 pub fn config_json_path() -> PathBuf {
-    exe_dir_or_cwd().join("config.json")
+    app_data_dir().join("config.json")
 }
 
 pub fn redis_data_dir() -> Result<PathBuf, String> {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .ok_or_else(|| "LOCALAPPDATA is not set".to_string())?;
-    Ok(base.join("RedisManager").join("data"))
+    Ok(app_data_dir().join("data"))
 }
 
 pub fn ensure_redis_data_dir() -> Result<PathBuf, String> {
@@ -49,7 +61,16 @@ pub fn ensure_redis_data_dir() -> Result<PathBuf, String> {
 }
 
 pub fn ensure_sidecar_config_files() {
+    let _ = ensure_app_data_dir();
     let config = config_json_path();
+    if !config.is_file() {
+        let old = exe_dir_or_cwd().join("config.json");
+        if old.is_file() && old != config {
+            if std::fs::copy(&old, &config).is_ok() {
+                let _ = std::fs::remove_file(&old);
+            }
+        }
+    }
     if !config.is_file() {
         let _ = std::fs::write(
             &config,

@@ -75,7 +75,8 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [UninstallDelete]
-; Runtime extracts (runtime/redis) and config live beside the exe.
+; Runtime extracts (runtime/redis) live beside the exe.
+; config.json lives in %LOCALAPPDATA%\RedisManager.
 Type: filesandordirs; Name: "{app}"
 
 [Code]

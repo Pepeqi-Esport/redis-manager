@@ -48,6 +48,7 @@ pub fn save_language(language: i18n::Language) -> Result<(), String> {
 }
 
 pub fn save_config(config: AppConfig) -> Result<(), String> {
+    path_helper::ensure_app_data_dir()?;
     let path = path_helper::config_json_path();
     let body = format!(
         "{{\n  \"theme\": \"{}\",\n  \"language\": \"{}\"\n}}\n",
