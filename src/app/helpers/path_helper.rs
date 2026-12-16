@@ -30,12 +30,17 @@ pub fn path_beside_exe(relative: impl AsRef<Path>) -> Result<PathBuf, String> {
     Ok(exe_dir()?.join(relative))
 }
 
-/// `%LOCALAPPDATA%\RedisManager` (falls back beside the exe if the env var is missing).
+/// `%LOCALAPPDATA%\Redis Manager` (falls back beside the exe if the env var is missing).
 pub fn app_data_dir() -> PathBuf {
     if let Some(base) = std::env::var_os("LOCALAPPDATA") {
-        return PathBuf::from(base).join("RedisManager");
+        return PathBuf::from(base).join("Redis Manager");
     }
     exe_dir_or_cwd()
+}
+
+fn legacy_app_data_dir() -> Option<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA")?;
+    Some(PathBuf::from(base).join("RedisManager"))
 }
 
 pub fn ensure_app_data_dir() -> Result<PathBuf, String> {
@@ -55,6 +60,14 @@ pub fn redis_data_dir() -> Result<PathBuf, String> {
 
 pub fn ensure_redis_data_dir() -> Result<PathBuf, String> {
     let dir = redis_data_dir()?;
+    if !dir.exists() {
+        if let Some(legacy_dir) = legacy_app_data_dir() {
+            let old_data = legacy_dir.join("data");
+            if old_data.is_dir() {
+                let _ = std::fs::rename(&old_data, &dir);
+            }
+        }
+    }
     std::fs::create_dir_all(&dir)
         .map_err(|e| format!("Failed to create Redis data dir {}: {e}", dir.display()))?;
     Ok(dir)
@@ -63,6 +76,16 @@ pub fn ensure_redis_data_dir() -> Result<PathBuf, String> {
 pub fn ensure_sidecar_config_files() {
     let _ = ensure_app_data_dir();
     let config = config_json_path();
+    if !config.is_file() {
+        if let Some(legacy_dir) = legacy_app_data_dir() {
+            let legacy_config = legacy_dir.join("config.json");
+            if legacy_config.is_file() {
+                if std::fs::copy(&legacy_config, &config).is_ok() {
+                    let _ = std::fs::remove_file(&legacy_config);
+                }
+            }
+        }
+    }
     if !config.is_file() {
         let old = exe_dir_or_cwd().join("config.json");
         if old.is_file() && old != config {

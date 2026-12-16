@@ -76,7 +76,7 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 
 [UninstallDelete]
 ; Runtime extracts (runtime/redis) live beside the exe.
-; config.json lives in %LOCALAPPDATA%\RedisManager.
+; config.json lives in %LOCALAPPDATA%\Redis Manager.
 Type: filesandordirs; Name: "{app}"
 
 [Code]
