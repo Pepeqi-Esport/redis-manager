@@ -1,9 +1,16 @@
 use crate::app::states::app_state::AppState;
-use crate::views::components::{header, metric, settings, update_banner};
+use crate::views::components::common::common::{self, Variant};
+use crate::views::partials::{header, metric, settings, update_banner};
 use eframe::egui;
 
 pub fn main_layout(ui: &mut egui::Ui, state: &mut AppState) {
-    let bg = state.palette().bg;
+    let c = common::colors(ui);
+    let bg;
+    if state.resolved_dark {
+        bg = common::mix(Variant::Dark.color(), egui::Color32::BLACK, 0.2);
+    } else {
+        bg = c.subtle;
+    }
 
     egui::CentralPanel::default()
         .frame(

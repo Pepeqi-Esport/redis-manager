@@ -249,10 +249,6 @@ impl AppState {
         }
     }
 
-    pub fn palette(&self) -> theme::Palette {
-        theme::Palette::for_dark(self.resolved_dark)
-    }
-
     pub fn set_theme_preference(
         &mut self,
         ctx: &egui::Context,
