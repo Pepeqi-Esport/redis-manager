@@ -1,4 +1,4 @@
-use crate::views::components::common::common::{colors, popup, stroke};
+use crate::views::components::common::{colors, popup, stroke};
 use eframe::egui::{self, RichText};
 
 /// Opens a floating panel when the anchor widget is clicked.

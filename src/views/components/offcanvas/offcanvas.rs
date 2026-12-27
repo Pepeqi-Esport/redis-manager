@@ -1,5 +1,5 @@
-use crate::views::components::button::close_button::close_button;
-use crate::views::components::common::common::{colors, stroke};
+use crate::views::components::button::close_button;
+use crate::views::components::common::{colors, stroke};
 use eframe::egui::{self, Color32, RichText};
 
 #[derive(Clone, Copy)]

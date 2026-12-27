@@ -1,1 +1,1 @@
-pub mod pagination;
+mod pagination;

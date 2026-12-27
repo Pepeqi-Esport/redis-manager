@@ -1,3 +1,6 @@
-pub mod button;
-pub mod button_group;
-pub mod close_button;
+mod button;
+mod button_group;
+mod close_button;
+
+pub use button::{Button, ButtonSize};
+pub use close_button::close_button;

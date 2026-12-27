@@ -1,4 +1,4 @@
-use crate::views::components::common::common::{colors, Variant};
+use crate::views::components::common::{colors, Variant};
 use eframe::egui;
 
 pub fn progress(

@@ -1,1 +1,1 @@
-pub mod offcanvas;
+mod offcanvas;

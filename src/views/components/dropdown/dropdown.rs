@@ -1,5 +1,5 @@
-use crate::views::components::button::button::Button;
-use crate::views::components::common::common::{accent_text, colors, mix, popup, Variant};
+use crate::views::components::button::Button;
+use crate::views::components::common::{accent_text, colors, mix, popup, Variant};
 use eframe::egui::{self, RichText};
 
 pub struct DropdownItem<'a> {
@@ -103,7 +103,7 @@ pub fn dropdown_style(style: &mut egui::Style) {
         border = egui::Color32::from_rgb(73, 80, 87);
     }
     style.visuals.window_fill = surface;
-    style.visuals.window_stroke = crate::views::components::common::common::stroke(border);
+    style.visuals.window_stroke = crate::views::components::common::stroke(border);
     style.visuals.menu_corner_radius = egui::CornerRadius::same(8);
     style.visuals.widgets.hovered.weak_bg_fill = mix(surface, Variant::Primary.color(), 0.1);
     style.visuals.widgets.hovered.bg_stroke = egui::Stroke::NONE;

@@ -1,4 +1,4 @@
-use crate::views::components::common::common::colors;
+use crate::views::components::common::colors;
 use eframe::egui::{self, Color32, Sense, Stroke};
 
 pub fn close_button(ui: &mut egui::Ui) -> egui::Response {

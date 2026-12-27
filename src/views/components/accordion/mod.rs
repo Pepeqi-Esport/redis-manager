@@ -1,1 +1,1 @@
-pub mod accordion;
+mod accordion;

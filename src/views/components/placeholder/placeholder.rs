@@ -1,4 +1,4 @@
-use crate::views::components::common::common::{colors, mix};
+use crate::views::components::common::{colors, mix};
 use eframe::egui;
 use std::time::Duration;
 

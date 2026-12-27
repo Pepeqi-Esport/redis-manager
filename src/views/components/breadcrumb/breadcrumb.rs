@@ -1,4 +1,4 @@
-use crate::views::components::common::common::{accent_text, colors, Variant};
+use crate::views::components::common::{accent_text, colors, Variant};
 use eframe::egui::{self, RichText};
 
 /// Returns the index of the clicked breadcrumb. The last item is the current page.
@@ -38,7 +38,7 @@ pub fn breadcrumb_scroll(ui: &mut egui::Ui, id: &str, items: &[&str], width: f32
     let mut clicked = None;
     egui::Frame::NONE
         .fill(c.subtle)
-        .stroke(crate::views::components::common::common::stroke(c.border))
+        .stroke(crate::views::components::common::stroke(c.border))
         .corner_radius(6)
         .inner_margin(egui::Margin::symmetric(10, 4))
         .show(ui, |ui| {

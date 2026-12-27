@@ -1,5 +1,5 @@
-use crate::views::components::button::button::{Button, ButtonSize};
-use crate::views::components::common::common::{colors, Variant};
+use crate::views::components::button::{Button, ButtonSize};
+use crate::views::components::common::{colors, Variant};
 use eframe::egui::{self, Color32, RichText};
 
 pub struct Slide<'a> {

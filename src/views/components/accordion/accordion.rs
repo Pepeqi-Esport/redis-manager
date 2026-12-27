@@ -1,4 +1,4 @@
-use crate::views::components::collapse::collapse::collapse;
+use crate::views::components::collapse::collapse;
 use eframe::egui;
 
 /// Only one section can be open at a time.

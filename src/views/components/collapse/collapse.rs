@@ -1,4 +1,4 @@
-use crate::views::components::common::common::{colors, stroke, Variant};
+use crate::views::components::common::{colors, stroke, Variant};
 use eframe::egui::{self, RichText};
 
 pub fn collapse<R>(
@@ -21,8 +21,7 @@ pub fn collapse<R>(
             let mut text_color = c.text;
             if *open {
                 arrow = "-";
-                text_color =
-                    crate::views::components::common::common::accent_text(ui, Variant::Primary);
+                text_color = crate::views::components::common::accent_text(ui, Variant::Primary);
             }
             let header = egui::Button::new(
                 RichText::new(format!("{arrow}   {title}"))

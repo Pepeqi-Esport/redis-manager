@@ -1,6 +1,6 @@
-use crate::views::components::button::button::Button;
-use crate::views::components::common::common::{colors, Variant};
-use crate::views::components::form::input::Input;
+use crate::views::components::button::Button;
+use crate::views::components::common::{colors, Variant};
+use crate::views::components::form::Input;
 use eframe::egui::{self, RichText};
 use std::ops::RangeInclusive;
 use std::path::PathBuf;

@@ -1,4 +1,4 @@
-use crate::views::components::common::common::{accent_text, colors, mix, stroke, Variant};
+use crate::views::components::common::{accent_text, colors, mix, stroke, Variant};
 use eframe::egui::{self, Color32, RichText, Vec2};
 
 #[derive(Clone, Copy, PartialEq, Eq)]

@@ -1,1 +1,1 @@
-pub mod carousel;
+mod carousel;

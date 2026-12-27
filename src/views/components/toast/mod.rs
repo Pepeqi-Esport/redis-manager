@@ -1,1 +1,1 @@
-pub mod toast;
+mod toast;

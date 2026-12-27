@@ -1,1 +1,3 @@
-pub mod badge;
+mod badge;
+
+pub use badge::subtle_badge;

@@ -1,4 +1,4 @@
-use crate::views::components::common::common::{colors, mix, stroke, Variant};
+use crate::views::components::common::{colors, mix, stroke, Variant};
 use eframe::egui::{self, Color32, Sense, Stroke};
 
 pub fn checkbox(ui: &mut egui::Ui, checked: &mut bool, label: &str) -> egui::Response {
@@ -105,12 +105,8 @@ pub fn switch(ui: &mut egui::Ui, on: &mut bool, label: &str) -> egui::Response {
     let galley =
         ui.painter()
             .layout_no_wrap(label.to_string(), egui::FontId::proportional(14.0), c.text);
-    let mut width = 40.0;
-    if !label.is_empty() {
-        width = 48.0 + galley.size().x;
-    }
     let (rect, mut response) =
-        ui.allocate_exact_size(egui::vec2(width, 26.0), Sense::click());
+        ui.allocate_exact_size(egui::vec2(48.0 + galley.size().x, 26.0), Sense::click());
     if response.clicked() {
         *on = !*on;
         response.mark_changed();

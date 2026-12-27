@@ -1,5 +1,5 @@
-use crate::views::components::button::button::{Button, ButtonSize};
-use crate::views::components::common::common::Variant;
+use crate::views::components::button::{Button, ButtonSize};
+use crate::views::components::common::Variant;
 use eframe::egui;
 
 pub fn button_group<R>(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui) -> R) -> R {

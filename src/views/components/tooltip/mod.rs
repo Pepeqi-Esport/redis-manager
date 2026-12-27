@@ -1,1 +1,3 @@
-pub mod tooltip;
+mod tooltip;
+
+pub use tooltip::tooltip;

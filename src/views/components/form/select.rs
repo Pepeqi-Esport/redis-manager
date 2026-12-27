@@ -1,4 +1,4 @@
-use crate::views::components::common::common::{colors, stroke, Variant};
+use crate::views::components::common::{colors, stroke, Variant};
 use eframe::egui::{self, RichText};
 
 pub fn select<T: PartialEq + Clone>(

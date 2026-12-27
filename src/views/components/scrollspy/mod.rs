@@ -1,1 +1,1 @@
-pub mod scrollspy;
+mod scrollspy;

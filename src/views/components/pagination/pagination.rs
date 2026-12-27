@@ -1,5 +1,5 @@
-use crate::views::components::button::button::{Button, ButtonSize};
-use crate::views::components::common::common::Variant;
+use crate::views::components::button::{Button, ButtonSize};
+use crate::views::components::common::Variant;
 use eframe::egui;
 
 /// Pages start at 1. Returns true when the current page changes.

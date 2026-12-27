@@ -1,1 +1,3 @@
-pub mod breadcrumb;
+mod breadcrumb;
+
+pub use breadcrumb::breadcrumb_scroll;

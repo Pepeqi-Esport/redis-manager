@@ -1,1 +1,1 @@
-pub mod popover;
+mod popover;

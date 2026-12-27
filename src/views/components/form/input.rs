@@ -1,5 +1,5 @@
-use crate::views::components::button::button::{Button, ButtonSize};
-use crate::views::components::common::common::{colors, set_state, state, stroke, Variant};
+use crate::views::components::button::{Button, ButtonSize};
+use crate::views::components::common::{colors, set_state, state, stroke, Variant};
 use eframe::egui::{self, Color32, RichText, Stroke};
 
 #[derive(Clone, Copy, PartialEq, Eq)]

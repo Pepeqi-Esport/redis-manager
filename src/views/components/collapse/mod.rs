@@ -1,1 +1,3 @@
-pub mod collapse;
+mod collapse;
+
+pub use collapse::collapse;
