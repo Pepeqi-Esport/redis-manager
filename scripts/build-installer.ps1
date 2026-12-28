@@ -101,11 +101,12 @@ function Ensure-RustTarget([string]$Target) {
 }
 
 function Build-Portable([string]$Target, [string]$DestName) {
-    Write-Host "==> cargo $CargoPlus build --release --target $Target" -ForegroundColor Cyan
-    & cargo $CargoPlus build --release --target $Target
+    # No --target: the toolchain host is already $Target, so output stays in target\release.
+    Write-Host "==> cargo $CargoPlus build --release" -ForegroundColor Cyan
+    & cargo $CargoPlus build --release
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    $src = Join-Path $Root "target\$Target\release\redis-manager.exe"
+    $src = Join-Path $Root "target\release\redis-manager.exe"
     if (-not (Test-Path $src)) {
         throw "Release binary missing: $src"
     }
