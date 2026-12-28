@@ -18,14 +18,19 @@ Values come from `.env` (embedded at build time; runtime env overrides are suppo
 - `FIREBASE_PROJECT_ID`
 - `FIREBASE_APP_ID`
 - `FIREBASE_APP_KEY`
+- `FIREBASE_REMOTE_KEY` — name of this app's Remote Config parameter (`redis_manager`)
 
-Create these **String** parameters in Firebase Console → Remote Config, then **Publish changes**:
+The Firebase project is shared by several apps, with one parameter per app. In Firebase Console → Remote Config, set the `redis_manager` parameter to this JSON, then **Publish changes**:
 
-| Parameter | Example value |
-| --- | --- |
-| `version` | `1.7.0` |
-| `installer_x64_file_url` | Direct download URL of `redis-manager-setup-1.7.0-x64.exe` |
-| `portable_x64_file_url` | Direct download URL of `redis-manager-portable-1.7.0-x64.exe` |
+```json
+{
+  "version": "1.7.0",
+  "windows_x64_installer": "<direct download URL of redis-manager-setup-1.7.0-x64.exe>",
+  "windows_x64_portable": "<direct download URL of redis-manager-portable-1.7.0-x64.exe>"
+}
+```
+
+Fields for other platforms (`windows_arm64_*`, `android_apk`, `ios_ipa`) are ignored.
 
 Upload the files first, then publish the new `version`. An update is offered only when `version` is newer **and** the matching portable/setup URL is present and reachable.
 

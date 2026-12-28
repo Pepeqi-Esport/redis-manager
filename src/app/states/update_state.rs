@@ -55,8 +55,8 @@ pub fn check_for_update() -> Result<UpdateCheckResult, String> {
 }
 
 fn pick_download(data: &AppData) -> Option<(String, UpdateKind)> {
-    let portable = nonempty_url(data.portable_x64_file_url.as_deref());
-    let installer = nonempty_url(data.installer_x64_file_url.as_deref());
+    let portable = nonempty_url(data.windows_x64_portable.as_deref());
+    let installer = nonempty_url(data.windows_x64_installer.as_deref());
 
     // Setup installs must update via setup; portable installs via portable.
     if path_helper::is_setup_install() {

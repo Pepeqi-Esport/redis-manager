@@ -1,6 +1,7 @@
 //! Update info from Firebase Remote Config (see `.env`) and package download.
 
 use serde::Deserialize;
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{copy, Write};
 use std::path::Path;
@@ -17,16 +18,17 @@ struct RemoteConfigResponse {
     /// `UPDATE` when parameters are returned, `NO_TEMPLATE` when nothing is published.
     #[serde(default)]
     state: String,
-    entries: Option<AppData>,
+    /// The project is shared by several apps: one parameter per app, each holding a JSON string.
+    entries: Option<HashMap<String, String>>,
 }
 
-/// Remote Config parameters. The field names are the parameter keys in Firebase.
+/// JSON stored in the `FIREBASE_REMOTE_KEY` parameter. Other platforms' fields are ignored.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppData {
     #[serde(default)]
     pub version: String,
-    pub installer_x64_file_url: Option<String>,
-    pub portable_x64_file_url: Option<String>,
+    pub windows_x64_installer: Option<String>,
+    pub windows_x64_portable: Option<String>,
 }
 
 /// Read a setting from the runtime environment, then from the value embedded at build time.
@@ -50,6 +52,7 @@ pub fn fetch_app_detail() -> Result<AppData, String> {
     let project_id = read_setting("FIREBASE_PROJECT_ID", option_env!("FIREBASE_PROJECT_ID"))?;
     let app_id = read_setting("FIREBASE_APP_ID", option_env!("FIREBASE_APP_ID"))?;
     let app_key = read_setting("FIREBASE_APP_KEY", option_env!("FIREBASE_APP_KEY"))?;
+    let remote_key = read_setting("FIREBASE_REMOTE_KEY", option_env!("FIREBASE_REMOTE_KEY"))?;
 
     let url = format!("{REMOTE_CONFIG_URL}/{project_id}/namespaces/firebase:fetch");
     let payload = serde_json::json!({
@@ -67,21 +70,30 @@ pub fn fetch_app_detail() -> Result<AppData, String> {
         .into_string()
         .map_err(|e| format!("update check failed: {e}"))?;
 
-    parse_remote_config(&body)
+    parse_remote_config(&body, &remote_key)
 }
 
-fn parse_remote_config(body: &str) -> Result<AppData, String> {
+fn parse_remote_config(body: &str, remote_key: &str) -> Result<AppData, String> {
     let response: RemoteConfigResponse =
         serde_json::from_str(body).map_err(|e| format!("invalid update response: {e}"))?;
 
-    let Some(data) = response.entries else {
+    let Some(entries) = response.entries else {
         return Err(format!(
             "Remote Config has no published parameters (state: {})",
             response.state
         ));
     };
+    let Some(value) = entries.get(remote_key) else {
+        return Err(format!(
+            "Remote Config parameter `{remote_key}` was not found"
+        ));
+    };
+    let data: AppData = serde_json::from_str(value)
+        .map_err(|e| format!("Remote Config parameter `{remote_key}` is not valid JSON: {e}"))?;
     if data.version.trim().is_empty() {
-        return Err("Remote Config parameter `version` is missing or empty".to_string());
+        return Err(format!(
+            "`version` in Remote Config parameter `{remote_key}` is missing or empty"
+        ));
     }
     Ok(data)
 }
@@ -130,35 +142,50 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_published_parameters() {
+    fn reads_only_the_configured_key() {
         let body = r#"{
             "entries": {
-                "version": "1.7.0",
-                "portable_x64_file_url": "https://example.com/portable.exe",
-                "unrelated_parameter": "ignored"
+                "redis_manager": "{\"version\":\"1.7.0\",\"windows_x64_installer\":\"\",\"windows_x64_portable\":\"https://example.com/portable.exe\",\"android_apk\":\"\"}",
+                "s3_manager": "{\"version\":\"9.0.0\"}",
+                "plain_text": "not json"
             },
             "state": "UPDATE",
             "templateVersion": "3"
         }"#;
-        let data = parse_remote_config(body).unwrap();
+        let data = parse_remote_config(body, "redis_manager").unwrap();
         assert_eq!(data.version, "1.7.0");
         assert_eq!(
-            data.portable_x64_file_url.as_deref(),
+            data.windows_x64_portable.as_deref(),
             Some("https://example.com/portable.exe")
         );
-        assert!(data.installer_x64_file_url.is_none());
+        assert_eq!(data.windows_x64_installer.as_deref(), Some(""));
     }
 
     #[test]
     fn unpublished_template_is_an_error() {
-        let error = parse_remote_config(r#"{ "state": "NO_TEMPLATE" }"#).unwrap_err();
+        let error =
+            parse_remote_config(r#"{ "state": "NO_TEMPLATE" }"#, "redis_manager").unwrap_err();
         assert!(error.contains("NO_TEMPLATE"));
     }
 
     #[test]
+    fn missing_key_is_an_error() {
+        let body = r#"{ "entries": { "s3_manager": "{}" }, "state": "UPDATE" }"#;
+        let error = parse_remote_config(body, "redis_manager").unwrap_err();
+        assert!(error.contains("`redis_manager` was not found"));
+    }
+
+    #[test]
+    fn invalid_json_value_is_an_error() {
+        let body = r#"{ "entries": { "redis_manager": "1.7.0" }, "state": "UPDATE" }"#;
+        let error = parse_remote_config(body, "redis_manager").unwrap_err();
+        assert!(error.contains("not valid JSON"));
+    }
+
+    #[test]
     fn missing_version_is_an_error() {
-        let body = r#"{ "entries": { "other": "value" }, "state": "UPDATE" }"#;
-        let error = parse_remote_config(body).unwrap_err();
+        let body = r#"{ "entries": { "redis_manager": "{}" }, "state": "UPDATE" }"#;
+        let error = parse_remote_config(body, "redis_manager").unwrap_err();
         assert!(error.contains("version"));
     }
 
@@ -167,6 +194,6 @@ mod tests {
     #[test]
     #[ignore = "needs network access"]
     fn live_remote_config() {
-        println!("{:?}", fetch_app_detail());
+        println!("{:?}", fetch_app_detail().unwrap());
     }
 }
