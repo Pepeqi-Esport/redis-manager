@@ -1,10 +1,10 @@
 use crate::app::states::app_state::AppState;
 use crate::app::states::redis_state::RedisStatus;
 use crate::app::states::worker_state::UiAction;
-use crate::views::components::button::button::{Button, ButtonSize};
-use crate::views::components::card::card;
-use crate::views::components::common::common;
-use crate::views::components::form::choice;
+use crate::views::components::button::{Button, ButtonSize};
+use crate::views::components::card;
+use crate::views::components::common;
+use crate::views::components::form;
 use eframe::egui::{self, RichText};
 
 pub fn settings_panel(ui: &mut egui::Ui, app: &mut AppState) {
@@ -23,7 +23,7 @@ pub fn settings_panel(ui: &mut egui::Ui, app: &mut AppState) {
                     && !matches!(app.status, RedisStatus::MissingInstall);
                 let mut on = running;
                 ui.add_enabled_ui(can_toggle, |ui| {
-                    if choice::switch(ui, &mut on, "").changed() {
+                    if form::switch(ui, &mut on, "").changed() {
                         if on {
                             app.request(UiAction::Start);
                         } else {
@@ -45,7 +45,7 @@ pub fn settings_panel(ui: &mut egui::Ui, app: &mut AppState) {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let mut enabled = app.autostart_enabled;
                 ui.add_enabled_ui(!app.autostart_busy && app.paths.is_some(), |ui| {
-                    if choice::switch(ui, &mut enabled, "").changed() {
+                    if form::switch(ui, &mut enabled, "").changed() {
                         app.request(UiAction::SetAutostart(enabled));
                         app.autostart_enabled = !enabled;
                     }

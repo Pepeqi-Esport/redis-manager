@@ -1,10 +1,10 @@
 use crate::app::states::app_state::AppState;
 use crate::app::states::redis_state::RedisStatus;
 use crate::config::app as app_config;
-use crate::views::components::alert::alert;
-use crate::views::components::card::card;
-use crate::views::components::common::common::Variant;
-use crate::views::components::list_group::list_group;
+use crate::views::components::alert;
+use crate::views::components::card;
+use crate::views::components::common::Variant;
+use crate::views::components::list_group;
 use eframe::egui;
 
 pub fn metric_panel(ui: &mut egui::Ui, app: &AppState) {

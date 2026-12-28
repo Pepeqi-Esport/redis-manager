@@ -1,13 +1,8 @@
-﻿# Build Windows release artifacts into dist\ based on .env flags:
-#   BUILD_WINDOWS_X64=true|false
-#   BUILD_WINDOWS_ARM64=true|false
+﻿# Build Windows x64 release artifacts into dist\:
+#   redis-manager-portable-{version}-x64.exe
+#   redis-manager-setup-{version}-x64.exe   (Inno Setup)
 #
-# For each enabled arch:
-#   redis-manager-portable-{version}-{arch}.exe
-#   redis-manager-setup-{version}-{arch}.exe   (Inno Setup)
-#
-# Requires: Rust MSVC targets, Visual Studio tools (ARM64 tools only if ARM64 enabled),
-#           Inno Setup 7 (or 6)
+# Requires: Rust MSVC target, Visual Studio tools, Inno Setup 7 (or 6)
 # Usage: cargo release   (or: .\scripts\build-installer.ps1)
 
 $ErrorActionPreference = "Stop"
@@ -15,7 +10,6 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
 $Target64 = "x86_64-pc-windows-msvc"
-$TargetArm64 = "aarch64-pc-windows-msvc"
 # Prefer the MSVC toolchain even if the default rustup toolchain is GNU.
 $Toolchain = "stable-x86_64-pc-windows-msvc"
 $CargoPlus = $null  # e.g. "+stable-x86_64-pc-windows-msvc"
@@ -56,48 +50,6 @@ function Invoke-Native {
     } finally {
         $ErrorActionPreference = $prev
     }
-}
-
-function Read-DotEnvBool {
-    param(
-        [Parameter(Mandatory)] [string] $Key,
-        [bool] $Default = $false
-    )
-
-    $envFile = Join-Path $Root ".env"
-    if (-not (Test-Path $envFile)) {
-        return $Default
-    }
-
-    $lines = Get-Content $envFile
-    foreach ($line in $lines) {
-        $trimmed = $line.Trim()
-        if ($trimmed -eq "" -or $trimmed.StartsWith("#")) {
-            continue
-        }
-
-        $parts = $trimmed.Split("=", 2)
-        if ($parts.Count -lt 2) {
-            continue
-        }
-
-        $name = $parts[0].Trim()
-        if ($name -ne $Key) {
-            continue
-        }
-
-        $value = $parts[1].Trim().Trim('"').Trim("'").ToLowerInvariant()
-        if ($value -eq "true" -or $value -eq "1" -or $value -eq "yes" -or $value -eq "on") {
-            return $true
-        }
-        if ($value -eq "false" -or $value -eq "0" -or $value -eq "no" -or $value -eq "off") {
-            return $false
-        }
-
-        return $Default
-    }
-
-    return $Default
 }
 
 function Ensure-MsvcToolchain {
@@ -148,40 +100,6 @@ function Ensure-RustTarget([string]$Target) {
     }
 }
 
-function Ensure-Arm64MsvcTools {
-    # Prefer filesystem check: vswhere component IDs differ across VS SKUs,
-    # and "MSVC … ARM build tools" (32-bit) is easy to confuse with ARM64.
-    $msvcRoot = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC"
-    $link = Get-ChildItem $msvcRoot -Directory -ErrorAction SilentlyContinue |
-        ForEach-Object { Join-Path $_.FullName "bin\Hostx64\arm64\link.exe" } |
-        Where-Object { Test-Path $_ } |
-        Select-Object -First 1
-
-    if (-not $link) {
-        $hasArm32 = Get-ChildItem $msvcRoot -Directory -ErrorAction SilentlyContinue |
-            Where-Object { Test-Path (Join-Path $_.FullName "bin\Hostx64\arm\link.exe") }
-        $arm32Hint = if ($hasArm32) {
-            "`nNote: ARM (32-bit) tools are installed (Hostx64\\arm), but aarch64 needs ARM64 (Hostx64\\arm64)."
-        } else { "" }
-
-        throw @"
-ARM64 MSVC tools missing (needed for aarch64-pc-windows-msvc).$arm32Hint
-
-Open Visual Studio Installer → Build Tools 2022 → Modify → Individual components, then install:
-  - MSVC v143 - VS 2022 C++ ARM64 build tools
-  (NOT "ARM build tools" — that is 32-bit only)
-
-Or from an elevated prompt:
-  & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe" modify ``
-    --installPath "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools" ``
-    --add Microsoft.VisualStudio.Component.VC.Tools.ARM64 --passive --norestart
-
-Then re-run: cargo release
-"@
-    }
-    Write-Host "==> ARM64 MSVC linker: $link" -ForegroundColor Cyan
-}
-
 function Build-Portable([string]$Target, [string]$DestName) {
     Write-Host "==> cargo $CargoPlus build --release --target $Target" -ForegroundColor Cyan
     & cargo $CargoPlus build --release --target $Target
@@ -197,9 +115,9 @@ function Build-Portable([string]$Target, [string]$DestName) {
     Write-Host "==> portable: dist\$DestName" -ForegroundColor Green
 }
 
-function Build-Installer([string]$Iscc, [string]$Version, [string]$Arch, [string]$ExpectedName) {
-    Write-Host "==> ISCC MyArch=$Arch → $ExpectedName" -ForegroundColor Cyan
-    & $Iscc "/DMyAppVersion=$Version" "/DMyArch=$Arch" (Join-Path $Root "installer\redis-manager.iss")
+function Build-Installer([string]$Iscc, [string]$Version, [string]$ExpectedName) {
+    Write-Host "==> ISCC → $ExpectedName" -ForegroundColor Cyan
+    & $Iscc "/DMyAppVersion=$Version" (Join-Path $Root "installer\redis-manager.iss")
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     $out = Join-Path $Root "dist\$ExpectedName"
@@ -209,30 +127,8 @@ function Build-Installer([string]$Iscc, [string]$Version, [string]$Arch, [string
     Write-Host "==> setup: dist\$ExpectedName" -ForegroundColor Green
 }
 
-$BuildX64 = Read-DotEnvBool -Key "BUILD_WINDOWS_X64" -Default $true
-$BuildArm64 = Read-DotEnvBool -Key "BUILD_WINDOWS_ARM64" -Default $false
-
-Write-Host "==> BUILD_WINDOWS_X64=$BuildX64" -ForegroundColor Cyan
-Write-Host "==> BUILD_WINDOWS_ARM64=$BuildArm64" -ForegroundColor Cyan
-
-if (-not $BuildX64 -and -not $BuildArm64) {
-    throw @"
-No Windows build targets enabled.
-Set at least one of these in .env:
-  BUILD_WINDOWS_X64=true
-  BUILD_WINDOWS_ARM64=true
-"@
-}
-
 Ensure-MsvcToolchain
-
-if ($BuildX64) {
-    Ensure-RustTarget $Target64
-}
-if ($BuildArm64) {
-    Ensure-Arm64MsvcTools
-    Ensure-RustTarget $TargetArm64
-}
+Ensure-RustTarget $Target64
 
 $cargoToml = Get-Content (Join-Path $Root "Cargo.toml") -Raw
 if ($cargoToml -match '(?m)^version\s*=\s*"([^"]+)"') {
@@ -242,9 +138,7 @@ if ($cargoToml -match '(?m)^version\s*=\s*"([^"]+)"') {
 }
 
 $Portable64 = "redis-manager-portable-${version}-x64.exe"
-$PortableArm64 = "redis-manager-portable-${version}-arm64.exe"
 $Setup64 = "redis-manager-setup-${version}-x64.exe"
-$SetupArm64 = "redis-manager-setup-${version}-arm64.exe"
 
 $dist = Join-Path $Root "dist"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
@@ -252,16 +146,7 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 # Remove previous release artifacts so dist\ stays clean.
 Get-ChildItem $dist -Filter "redis-manager-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
 
-$builtArtifacts = @()
-
-if ($BuildX64) {
-    Build-Portable $Target64 $Portable64
-    $builtArtifacts += $Portable64
-}
-if ($BuildArm64) {
-    Build-Portable $TargetArm64 $PortableArm64
-    $builtArtifacts += $PortableArm64
-}
+Build-Portable $Target64 $Portable64
 
 $ico = Join-Path $Root "installer\app.ico"
 if (-not (Test-Path $ico)) {
@@ -276,16 +161,9 @@ Install from https://jrsoftware.org/isinfo.php then re-run this script.
 "@
 }
 
-if ($BuildX64) {
-    Build-Installer $iscc $version "x64" $Setup64
-    $builtArtifacts += $Setup64
-}
-if ($BuildArm64) {
-    Build-Installer $iscc $version "arm64" $SetupArm64
-    $builtArtifacts += $SetupArm64
-}
+Build-Installer $iscc $version $Setup64
 
 Write-Host "==> release artifacts in dist\" -ForegroundColor Green
-foreach ($name in $builtArtifacts) {
+foreach ($name in @($Portable64, $Setup64)) {
     Write-Host "    $name"
 }

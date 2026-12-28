@@ -1,8 +1,8 @@
 use crate::app::states::app_state::AppState;
 use crate::app::utils::locale::i18n;
-use crate::views::components::alert::alert;
-use crate::views::components::button::button::{Button, ButtonSize};
-use crate::views::components::common::common::Variant;
+use crate::views::components::alert;
+use crate::views::components::button::{Button, ButtonSize};
+use crate::views::components::common::Variant;
 use eframe::egui;
 
 pub fn update_banner(ui: &mut egui::Ui, app: &mut AppState) {

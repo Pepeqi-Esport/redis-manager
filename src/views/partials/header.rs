@@ -3,11 +3,11 @@ use crate::app::states::redis_state::RedisStatus;
 use crate::app::states::update_state::current_version;
 use crate::app::utils::locale::i18n;
 use crate::app::utils::ui::theme;
-use crate::views::components::alert::alert;
-use crate::views::components::badge::badge;
-use crate::views::components::common::common::{self, Variant};
-use crate::views::components::form::select;
-use crate::views::components::spinner::spinner;
+use crate::views::components::alert;
+use crate::views::components::badge;
+use crate::views::components::common::{self, Variant};
+use crate::views::components::form;
+use crate::views::components::spinner;
 use eframe::egui::{self, Image, RichText, TextureHandle, Vec2};
 
 pub fn app_header(ui: &mut egui::Ui, app: &mut AppState, logo: &TextureHandle) {
@@ -53,7 +53,7 @@ fn language_selector(ui: &mut egui::Ui, app: &mut AppState) {
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
             ui.set_width(108.0);
-            changed = select::select(ui, "header_language", "", &mut selected, &options);
+            changed = form::select(ui, "header_language", "", &mut selected, &options);
         },
     );
     if changed {
@@ -75,7 +75,7 @@ fn theme_selector(ui: &mut egui::Ui, app: &mut AppState) {
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
             ui.set_width(100.0);
-            changed = select::select(ui, "header_theme", "", &mut selected, &options);
+            changed = form::select(ui, "header_theme", "", &mut selected, &options);
         },
     );
     if changed {

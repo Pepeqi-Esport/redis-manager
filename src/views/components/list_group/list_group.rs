@@ -1,4 +1,4 @@
-use crate::views::components::common::{colors, mix, stroke, Variant};
+use crate::views::components::common::{accent_text, colors, mix, stroke, Variant};
 use eframe::egui::{self, Color32, RichText};
 
 pub fn list_group(
@@ -96,4 +96,43 @@ pub fn list_group_item(
     response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(label)
+}
+
+/// Displays label and value pairs. A variant changes the color of the value.
+pub fn list_group_details(ui: &mut egui::Ui, items: &[(&str, &str, Option<Variant>)]) {
+    let c = colors(ui);
+    egui::Frame::NONE
+        .fill(c.surface)
+        .stroke(stroke(c.border))
+        .corner_radius(6)
+        .inner_margin(egui::Margin::symmetric(12, 4))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 0.0;
+            for (index, (label, value, variant)) in items.iter().enumerate() {
+                if index > 0 {
+                    let (line, _) = ui.allocate_exact_size(
+                        egui::vec2(ui.available_width(), 1.0),
+                        egui::Sense::hover(),
+                    );
+                    ui.painter()
+                        .hline(line.x_range(), line.center().y, stroke(c.border));
+                }
+                ui.allocate_ui_with_layout(
+                    egui::vec2(ui.available_width(), 44.0),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.set_min_height(44.0);
+                        ui.label(RichText::new(*label).size(14.0).color(c.muted));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let mut color = c.text;
+                            if let Some(variant) = variant {
+                                color = accent_text(ui, *variant);
+                            }
+                            ui.label(RichText::new(*value).size(14.0).strong().color(color));
+                        });
+                    },
+                );
+            }
+        });
 }

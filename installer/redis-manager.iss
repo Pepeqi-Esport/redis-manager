@@ -1,42 +1,26 @@
 ; Redis Manager Windows installer (Inno Setup 7; also works with 6)
 ; Build: cargo release   (or .\scripts\build-installer.ps1)
-; Targets come from .env: BUILD_WINDOWS_X64 / BUILD_WINDOWS_ARM64
-; Compile with /DMyArch=x64 or /DMyArch=arm64.
-; Expects the matching portable binary:
-;   dist\redis-manager-portable-{version}-{arch}.exe
+; Windows x64 only. Expects the portable binary:
+;   dist\redis-manager-portable-{version}-x64.exe
 ; Installed process name stays redis-manager.exe (shortcuts / taskkill / autostart).
 
 #define MyAppName "Redis Manager"
 #ifndef MyAppVersion
   #define MyAppVersion "1.0.0"
 #endif
-#ifndef MyArch
-  #define MyArch "x64"
-#endif
 #define MyAppPublisher "Redis Manager"
 #define MyAppExeName "redis-manager.exe"
-#define MyPortableName "redis-manager-portable-" + MyAppVersion + "-" + MyArch + ".exe"
-#define MySetupName "redis-manager-setup-" + MyAppVersion + "-" + MyArch
-#if MyArch == "arm64"
-  #define MyArchLabel "ARM64"
-#else
-  #define MyArchLabel "x64"
-#endif
+#define MyPortableName "redis-manager-portable-" + MyAppVersion + "-x64.exe"
+#define MySetupName "redis-manager-setup-" + MyAppVersion + "-x64"
 
 [Setup]
-#if MyArch == "arm64"
-AppId={{E3F4A5B6-C7D8-4901-BCDE-F01234567890}
-ArchitecturesAllowed=arm64
-ArchitecturesInstallIn64BitMode=arm64
-#else
 AppId={{C1D2E3F4-A5B6-4789-9ABC-DEF012345678}
-; Prefer native ARM64 installer on Arm PCs (x64compatible would also match Win11 ARM).
-ArchitecturesAllowed=x64compatible and not arm64
+; x64compatible also matches Windows 11 on Arm, which runs x64 apps via emulation.
+ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-#endif
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion} ({#MyArchLabel})
+AppVerName={#MyAppName} {#MyAppVersion} (x64)
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
@@ -63,7 +47,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-; One arch per installer; install as redis-manager.exe.
+; Install as redis-manager.exe.
 Source: "..\dist\{#MyPortableName}"; DestDir: "{app}"; DestName: "{#MyAppExeName}"; Flags: ignoreversion
 
 [Icons]

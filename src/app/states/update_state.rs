@@ -55,16 +55,8 @@ pub fn check_for_update() -> Result<UpdateCheckResult, String> {
 }
 
 fn pick_download(data: &AppData) -> Option<(String, UpdateKind)> {
-    let (portable, installer) = match current_arch() {
-        Arch::X64 => (
-            nonempty_url(data.windows_x64_portable_file_url.as_deref()),
-            nonempty_url(data.windows_x64_installer_file_url.as_deref()),
-        ),
-        Arch::Arm64 => (
-            nonempty_url(data.windows_arm64_portable_file_url.as_deref()),
-            nonempty_url(data.windows_arm64_installer_file_url.as_deref()),
-        ),
-    };
+    let portable = nonempty_url(data.portable_x64_file_url.as_deref());
+    let installer = nonempty_url(data.installer_x64_file_url.as_deref());
 
     // Setup installs must update via setup; portable installs via portable.
     if path_helper::is_setup_install() {
@@ -79,20 +71,6 @@ fn nonempty_url(value: Option<&str>) -> Option<String> {
         .map(str::trim)
         .filter(|v| !v.is_empty())
         .map(ToOwned::to_owned)
-}
-
-#[derive(Clone, Copy)]
-enum Arch {
-    X64,
-    Arm64,
-}
-
-fn current_arch() -> Arch {
-    if cfg!(target_arch = "aarch64") {
-        Arch::Arm64
-    } else {
-        Arch::X64
-    }
 }
 
 fn parse_semver(version: &str) -> Option<(u64, u64, u64)> {

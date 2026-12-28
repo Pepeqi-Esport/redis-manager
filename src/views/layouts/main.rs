@@ -1,5 +1,5 @@
 use crate::app::states::app_state::AppState;
-use crate::views::components::common::common::{self, Variant};
+use crate::views::components::common::{self, Variant};
 use crate::views::partials::{header, metric, settings, update_banner};
 use eframe::egui;
 

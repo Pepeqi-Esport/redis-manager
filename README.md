@@ -11,16 +11,25 @@ The Redis Windows runtime is **embedded in the `.exe`**. On first launch it is e
 
 ## Auto update
 
-On startup (and via **Check for updates** in Settings) the app queries:
-
-`{API_UPDATE_URL}/api/application/detail?code={API_UPDATE_CODE}`
+On startup (and via **Check for updates** in Settings) the app reads the latest version from **Firebase Remote Config**.
 
 Values come from `.env` (embedded at build time; runtime env overrides are supported):
 
-- `API_UPDATE_URL`
-- `API_UPDATE_CODE`
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_APP_ID`
+- `FIREBASE_APP_KEY`
 
-An update is offered only when the API version is newer **and** a portable/setup file URL for the current arch is present and reachable.
+Create these **String** parameters in Firebase Console → Remote Config, then **Publish changes**:
+
+| Parameter | Example value |
+| --- | --- |
+| `version` | `1.7.0` |
+| `installer_x64_file_url` | Direct download URL of `redis-manager-setup-1.7.0-x64.exe` |
+| `portable_x64_file_url` | Direct download URL of `redis-manager-portable-1.7.0-x64.exe` |
+
+Upload the files first, then publish the new `version`. An update is offered only when `version` is newer **and** the matching portable/setup URL is present and reachable.
+
+To check the published values: `cargo test live_remote_config -- --ignored --nocapture`
 
 ## Build & run
 
@@ -38,24 +47,12 @@ Binary output: `target/debug/redis-manager.exe` or `target/release/redis-manager
 
 ### Windows release (portable + setup)
 
-Controlled by `.env`:
-
-```env
-BUILD_WINDOWS_X64=true
-BUILD_WINDOWS_ARM64=false
-```
-
-For each enabled arch, `cargo release` produces both artifacts under `dist\`:
-
-- `redis-manager-portable-{version}-{arch}.exe`
-- `redis-manager-setup-{version}-{arch}.exe`
-
-Example with only x64 enabled:
+Only x64 is built. `cargo release` produces both artifacts under `dist\`:
 
 - `redis-manager-portable-{version}-x64.exe`
 - `redis-manager-setup-{version}-x64.exe`
 
-Requires **Rust MSVC** targets for the enabled arch(es). ARM64 also needs Visual Studio **ARM64** build tools. [Inno Setup 7](https://jrsoftware.org/isinfo.php) is required for setup packages (6 also works).
+Requires the **Rust MSVC** x64 target (`x86_64-pc-windows-msvc`). [Inno Setup 7](https://jrsoftware.org/isinfo.php) is required for setup packages (6 also works).
 
 ```powershell
 cargo release
